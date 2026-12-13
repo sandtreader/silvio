@@ -204,6 +204,15 @@ loose ends. The tidy-up pass closed everything smaller.
       same-origin behind one hostname per group (see deploy.md); becomes a
       server feature only if a separately-hosted UI origin ever appears
 
+## Testing
+
+- [x] Cheap password hashing in tests only: `test/setup.ts` (vitest
+      `setupFiles`) mocks argon2 to hash at minimal cost (m=1024, t=2,
+      p=1); `verify()` follows the stored parameters. Production code is
+      unchanged and pinned at full default cost by
+      `test/services/password-hashing-production.test.ts`; lockout tests
+      lose their 30s slow-hashing timeout
+
 ## Later / speculative
 
 - [ ] Credit Commons federation (#4) — phase-2 sketch in

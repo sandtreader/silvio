@@ -34,8 +34,9 @@ operator console at `/operator/`, and an MCP endpoint for AI agents at
 
 - **Tests**: `npm test` inside each of `server/`, `cli/`, `ui/shared/`,
   `ui/member/`, `ui/admin/`, `ui/operator/`. The server suite is the big
-  one (~500 tests); `test/api/lockout.test.ts` is slow by design (real
-  argon2 under load). CI (`.github/workflows/docker.yml`) runs every
+  one (~500 tests); it hashes passwords at minimal argon2 cost
+  (`server/test/setup.ts`), except one test that pins production cost.
+  CI (`.github/workflows/docker.yml`) runs every
   suite and only publishes the image when they pass.
 - **Release** = push to `main`: CI builds the Docker image and publishes
   `ghcr.io/sandtreader/silvio:latest` plus a commit-SHA tag. Deployment
