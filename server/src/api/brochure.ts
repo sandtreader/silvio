@@ -34,14 +34,28 @@ export function escapeHtml(value: string): string {
 // only (#15) — the member app renders its own equivalent from GET /shell.
 const SHELL_STYLE = `<style>
   body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; }
-  .shell-chrome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.5rem;
-    padding: 0.75rem 1.25rem; border-bottom: 1px solid #ddd; background: #f6f6f2; }
+  .shell-chrome { padding: 0.5rem 0.75rem; border-bottom: 1px solid #ddd; background: #f6f6f2; }
+  .shell-chrome .shell-bar { display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: 0.5rem 1.5rem; padding: 0.25rem 0.5rem; border-radius: 0.375rem;
+    background: rgba(246, 246, 242, 0.88); }
   .shell-chrome .shell-brand { font-size: 1.25rem; font-weight: 700; color: inherit;
     text-decoration: none; margin-right: auto; }
   .shell-chrome .shell-brand img { height: 1.5em; vertical-align: middle;
     margin-right: 0.4rem; }
   .shell-chrome nav { display: flex; flex-wrap: wrap; gap: 1rem; }
   .shell-chrome a { color: #205a3b; }
+  .shell-menu-toggle { display: none; }
+  .shell-menu-button { display: none; cursor: pointer; color: #205a3b; font-weight: 600; }
+  .shell-menu-toggle:focus-visible + .shell-menu-button { outline: 2px solid #205a3b;
+    outline-offset: 2px; }
+  @media (max-width: 599.98px) {
+    .shell-menu-toggle { display: block; position: absolute; opacity: 0;
+      width: 1px; height: 1px; }
+    .shell-menu-button { display: inline; }
+    .shell-chrome nav { display: none; flex-basis: 100%; flex-direction: column;
+      gap: 0.5rem; padding: 0.25rem 0 0.5rem; }
+    .shell-menu-toggle:checked ~ nav { display: flex; }
+  }
   .brochure-main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
   .brochure-main article { border-bottom: 1px solid #eee; padding: 0.75rem 0; }
   .brochure-main .category { color: #555; font-size: 0.9rem; margin: 0.25rem 0; }
@@ -86,14 +100,20 @@ function shellHeader(
   const chromeStyle = branding.headerImageId === undefined
     ? ''
     : ` style="background-image: url('/i/${branding.headerImageId}'); background-size: cover; background-position: center;"`;
+  // Phone (#27): the nav folds behind a no-JS checkbox toggle, keeping the
+  // header to one row; the bar's scrim keeps it legible over any image.
   return `<header class="shell-chrome"${chromeStyle}>
+  <div class="shell-bar">
   <a class="shell-brand" href="/">${logo}${escapeHtml(groupName)}</a>
+  <input type="checkbox" id="shell-menu" class="shell-menu-toggle" aria-label="Menu">
+  <label for="shell-menu" class="shell-menu-button" aria-hidden="true">☰ Menu</label>
   <nav>
     <a href="/">Home</a>
     ${pageLinks}<a href="/news">News</a>
     <a href="/market">Market</a>
     ${session}
   </nav>
+  </div>
 </header>`;
 }
 

@@ -111,6 +111,34 @@ describe('brochure site & app shell (#12)', () => {
       expect(res.body).toContain('Weekly &amp; organic');
     });
 
+    // Decision #27: on a phone the nav folds behind a no-JS Menu toggle so
+    // the header stays one row, and the header content sits on a light
+    // scrim so it reads over any uploaded header image.
+    it('the header folds its nav behind a Menu toggle on narrow screens (#27)', async () => {
+      const cookie = await sessionCookie();
+      const res = await app.inject({
+        method: 'GET', url: '/', headers: { host: HOST, cookie },
+      });
+      const body = res.body;
+      expect(body).toMatch(/<input type="checkbox" id="shell-menu" class="shell-menu-toggle"/);
+      expect(body).toMatch(/<label for="shell-menu" class="shell-menu-button"[^>]*>[^<]*Menu/);
+      // The toggle precedes the nav (sibling selector), and the session
+      // corner lives inside the foldable nav.
+      const toggle = body.indexOf('id="shell-menu"');
+      const nav = body.indexOf('<nav');
+      expect(toggle).toBeGreaterThan(0);
+      expect(nav).toBeGreaterThan(toggle);
+      expect(body.indexOf('Alice')).toBeGreaterThan(nav);
+      expect(body).toMatch(/@media \(max-width: 599\.98px\)/);
+      expect(body).toContain('.shell-menu-toggle:checked ~ nav');
+    });
+
+    it('the header content sits on a scrim (#27)', async () => {
+      const res = await app.inject({ method: 'GET', url: '/', headers: { host: HOST } });
+      expect(res.body).toMatch(/<header class="shell-chrome"[^>]*>\s*<div class="shell-bar">/);
+      expect(res.body).toMatch(/\.shell-chrome \.shell-bar \{[^}]*background: rgba\(/);
+    });
+
     it('an unknown host gets a 404 page, not a brochure', async () => {
       const res = await app.inject({
         method: 'GET', url: '/', headers: { host: 'nowhere.example.org' },
