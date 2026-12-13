@@ -220,6 +220,37 @@ describe('TransactionsPage', () => {
     expect(date.closest('td')).toHaveStyle({ whiteSpace: 'nowrap' });
   });
 
+  // jsdom has no layout, so these pin the three properties that together
+  // keep the page from scrolling sideways at 1024px (measured in Chromium):
+  // the table can't widen the page, and at its narrowest it fits.
+  it('contains its own width so a wide table scrolls inside its box, not the page', async () => {
+    const api = makeMockApi();
+    api.adminTransactions.mockResolvedValue({ transactions: [makeTx()], total: 1 });
+
+    render(<TransactionsPage api={api} />);
+    await screen.findByText(/veg box/);
+    expect(screen.getByRole('table').parentElement).toHaveStyle({ contain: 'inline-size' });
+  });
+
+  it('uses compact cell padding', async () => {
+    const api = makeMockApi();
+    api.adminTransactions.mockResolvedValue({ transactions: [makeTx()], total: 1 });
+
+    render(<TransactionsPage api={api} />);
+    const seq = await screen.findByText('7');
+    expect(seq.closest('td')).toHaveStyle({ paddingLeft: '8px', paddingRight: '8px' });
+    expect(screen.getByText('Seq').closest('th')).toHaveStyle({ paddingLeft: '8px' });
+  });
+
+  it('shows the reverse action as a labelled icon, not a text button', async () => {
+    const api = makeMockApi();
+    api.adminTransactions.mockResolvedValue({ transactions: [makeTx()], total: 1 });
+
+    render(<TransactionsPage api={api} />);
+    const button = await screen.findByRole('button', { name: 'Reverse' });
+    expect(button.textContent).toBe('');
+  });
+
   it('offers no reverse action on a pending transaction', async () => {
     const api = makeMockApi();
     api.adminTransactions.mockResolvedValue({

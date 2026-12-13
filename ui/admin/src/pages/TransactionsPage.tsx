@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  IconButton,
   Paper,
   Stack,
   Table,
@@ -20,7 +21,9 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
+  styled,
 } from '@mui/material';
 import UndoIcon from '@mui/icons-material/Undo';
 import { FilteredView } from '@sandtreader/rafiki';
@@ -35,6 +38,10 @@ import { useCurrencies, type CurrencyOption } from '../currencies';
 import { scaleFor } from '../money';
 
 const LIMIT = 50;
+
+/** Half MUI's small-table side padding: part of what fits the table beside
+ * the menu drawer at 1024px. */
+const Cell = styled(TableCell)({ paddingLeft: 8, paddingRight: 8 });
 
 const STATE_COLOURS: Record<TxState, 'default' | 'success' | 'warning' | 'error'> = {
   pending: 'warning',
@@ -131,41 +138,46 @@ export function TransactionsPage({ api = realApi }: { api?: AdminApi }) {
       {transactions !== undefined && (
         <FilteredView items={shown} onFilterChange={(filter) => setQ(filter)}>
           {(filtered) => (
-            <TableContainer component={Paper}>
+            // Sized to fit beside the menu drawer at 1024px: compact
+            // padding and an icon-only Reverse. contain keeps the table's
+            // min-content out of the page's width, so anything wider (long
+            // names, narrower windows) scrolls inside this box instead of
+            // sideways across the whole page.
+            <TableContainer component={Paper} sx={{ contain: 'inline-size' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell>Seq</TableCell>
-                    <TableCell>Date</TableCell>
-                    <TableCell>Type</TableCell>
-                    <TableCell>State</TableCell>
-                    <TableCell>From</TableCell>
-                    <TableCell>To</TableCell>
-                    <TableCell>Description</TableCell>
-                    <TableCell align="right">Amount</TableCell>
-                    <TableCell align="right" />
+                    <Cell>Seq</Cell>
+                    <Cell>Date</Cell>
+                    <Cell>Type</Cell>
+                    <Cell>State</Cell>
+                    <Cell>From</Cell>
+                    <Cell>To</Cell>
+                    <Cell>Description</Cell>
+                    <Cell align="right">Amount</Cell>
+                    <Cell align="right" />
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filtered.map((tx) => (
                     <TableRow key={tx.id}>
-                      <TableCell>{tx.seq ?? '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Cell>{tx.seq ?? '—'}</Cell>
+                      <Cell sx={{ whiteSpace: 'nowrap' }}>
                         {tx.createdAt.slice(0, 10)}
-                      </TableCell>
-                      <TableCell>{tx.type}</TableCell>
-                      <TableCell>
+                      </Cell>
+                      <Cell>{tx.type}</Cell>
+                      <Cell>
                         <Chip
                           label={tx.state}
                           size="small"
                           color={STATE_COLOURS[tx.state]}
                         />
-                      </TableCell>
-                      <TableCell>{legsOf(tx, -1)}</TableCell>
-                      <TableCell>{legsOf(tx, 1)}</TableCell>
-                      <TableCell>{tx.description}</TableCell>
-                      <TableCell align="right">{describeAmount(tx, currencies)}</TableCell>
-                      <TableCell align="right">
+                      </Cell>
+                      <Cell>{legsOf(tx, -1)}</Cell>
+                      <Cell>{legsOf(tx, 1)}</Cell>
+                      <Cell>{tx.description}</Cell>
+                      <Cell align="right">{describeAmount(tx, currencies)}</Cell>
+                      <Cell align="right">
                         {/* Already-reversed rows show a chip, not the action:
                             reversing twice is legal on the ledger but never
                             what an admin means from here (#25). */}
@@ -173,16 +185,18 @@ export function TransactionsPage({ api = realApi }: { api?: AdminApi }) {
                           (tx.reversedById !== undefined ? (
                             <Chip label="reversed" size="small" color="default" />
                           ) : (
-                            <Button
-                              size="small"
-                              color="error"
-                              startIcon={<UndoIcon />}
-                              onClick={() => setConfirming(tx)}
-                            >
-                              Reverse
-                            </Button>
+                            <Tooltip title="Reverse">
+                              <IconButton
+                                size="small"
+                                color="error"
+                                aria-label="Reverse"
+                                onClick={() => setConfirming(tx)}
+                              >
+                                <UndoIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                           ))}
-                      </TableCell>
+                      </Cell>
                     </TableRow>
                   ))}
                 </TableBody>
