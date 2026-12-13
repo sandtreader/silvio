@@ -8,9 +8,10 @@
 // Must stay visually in step with the brochure's own header
 // (server/src/api/brochure.ts: SHELL_STYLE + shellHeader).
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ShellInfo } from '@silvio/ui-shared';
 import { useAuth } from '../api/auth';
 import { useClient } from '../api/client';
@@ -21,6 +22,8 @@ export function SiteChrome() {
   const client = useClient();
   const { me } = useAuth();
   const [info, setInfo] = useState<ShellInfo | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navId = useId();
 
   // Fetched on mount and again when the member changes (login/logout):
   // members-visibility nav pages appear only for a recognised session (#13).
@@ -50,13 +53,8 @@ export function SiteChrome() {
     <Box
       component="header"
       sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'baseline',
-        columnGap: 3,
-        rowGap: 1,
-        px: 2.5,
-        py: 1.5,
+        px: 1.5,
+        py: 1,
         bgcolor: '#f6f6f2',
         color: '#1a1a1a',
         borderBottom: '1px solid #ddd',
@@ -70,47 +68,93 @@ export function SiteChrome() {
         '@media (display-mode: standalone)': { display: 'none' },
       }}
     >
-      <Link
-        href="/"
-        underline="none"
-        sx={{ mr: 'auto', fontSize: '1.25rem', fontWeight: 700, color: 'inherit' }}
+      {/* Scrim (#27): the bar's own light backing keeps the dark text
+          legible over whatever header image a group uploads. */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'baseline',
+          columnGap: 3,
+          rowGap: 1,
+          px: 1,
+          py: 0.5,
+          borderRadius: 1.5,
+          bgcolor: 'rgba(246, 246, 242, 0.88)',
+        }}
       >
-        {branding.logoImageId !== undefined && (
-          <Box
-            component="img"
-            src={`/i/${branding.logoImageId}`}
-            alt=""
-            sx={{ height: '1.5em', verticalAlign: 'middle', mr: 0.5 }}
-          />
-        )}
-        {group.name}
-      </Link>
-      <Box component="nav" sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-        <Link href="/" sx={NAV_LINK}>
-          Home
+        <Link
+          href="/"
+          underline="none"
+          sx={{ mr: 'auto', fontSize: '1.25rem', fontWeight: 700, color: 'inherit' }}
+        >
+          {branding.logoImageId !== undefined && (
+            <Box
+              component="img"
+              src={`/i/${branding.logoImageId}`}
+              alt=""
+              sx={{ height: '1.5em', verticalAlign: 'middle', mr: 0.5 }}
+            />
+          )}
+          {group.name}
         </Link>
-        {navPages.map((page) => (
-          <Link key={page.slug} href={`/p/${page.slug}`} sx={NAV_LINK}>
-            {page.title}
+        {/* Phone (#27): the nav folds behind Menu so the header stays one
+            row; at sm and up the button hides and the nav is always shown. */}
+        <ButtonBase
+          aria-expanded={menuOpen}
+          aria-controls={navId}
+          onClick={() => setMenuOpen((open) => !open)}
+          sx={{
+            display: { xs: 'inline-flex', sm: 'none' },
+            font: 'inherit',
+            fontWeight: 600,
+            color: NAV_LINK.color,
+            borderRadius: 1,
+            px: 0.5,
+          }}
+        >
+          <span aria-hidden="true">☰&nbsp;</span>Menu
+        </ButtonBase>
+        <Box
+          component="nav"
+          id={navId}
+          sx={{
+            display: { xs: menuOpen ? 'flex' : 'none', sm: 'flex' },
+            flexBasis: { xs: '100%', sm: 'auto' },
+            flexDirection: { xs: 'column', sm: 'row' },
+            flexWrap: 'wrap',
+            gap: { xs: 1, sm: 2 },
+            pb: { xs: 0.5, sm: 0 },
+          }}
+        >
+          <Link href="/" sx={NAV_LINK}>
+            Home
           </Link>
-        ))}
-        <Link href="/news" sx={NAV_LINK}>
-          News
-        </Link>
-        <Link href="/market" sx={NAV_LINK}>
-          Market
-        </Link>
-        {me !== null && <Typography component="span">{me.member.displayName}</Typography>}
+          {navPages.map((page) => (
+            <Link key={page.slug} href={`/p/${page.slug}`} sx={NAV_LINK}>
+              {page.title}
+            </Link>
+          ))}
+          <Link href="/news" sx={NAV_LINK}>
+            News
+          </Link>
+          <Link href="/market" sx={NAV_LINK}>
+            Market
+          </Link>
+          {me !== null && <Typography component="span">{me.member.displayName}</Typography>}
+        </Box>
       </Box>
     </Box>
     {info.member?.acting === true && (
       // Acting banner (#24): /shell's displayName is the acted-for member's
       // while acting. Stop clears the session context server-side, then a
       // full reload drops everything cached about the member.
+      // Slim (#27): body2 and tight padding so it costs one short line.
       <Typography
+        variant="body2"
         sx={{
           px: 2.5,
-          py: 1,
+          py: 0.5,
           bgcolor: '#cfe2ff',
           color: '#084298',
           borderBottom: '1px solid #9ec5fe',

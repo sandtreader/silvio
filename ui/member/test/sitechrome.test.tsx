@@ -1,6 +1,6 @@
 // Site chrome (decision #15): the app's own brochure-style header, built
 // from GET /shell with the session corner from the auth context.
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SiteChrome } from '../src/components/SiteChrome';
 import { notAuthorised, renderWithClient, testMe } from './helpers';
@@ -40,6 +40,25 @@ describe('SiteChrome', () => {
 
     expect(await screen.findByText('CamLETS')).toBeTruthy();
     expect(await screen.findByText('Alice')).toBeTruthy();
+  });
+
+  it('has a Menu button that toggles the nav on narrow screens (#27)', async () => {
+    const client = {
+      me: vi.fn().mockResolvedValue(testMe),
+      shellInfo: vi.fn().mockResolvedValue(shell),
+    };
+    renderWithClient(<SiteChrome />, client);
+
+    const button = await screen.findByRole('button', { name: 'Menu' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    const nav = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    expect(nav?.tagName).toBe('NAV');
+    // The session corner folds away with the links.
+    expect(nav?.textContent).toContain(await screen.findByText('Alice').then((e) => e.textContent));
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('shows the suspension banner when /shell says suspended (#20)', async () => {

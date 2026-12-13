@@ -122,6 +122,10 @@ loose ends. The tidy-up pass closed everything smaller.
 - [x] Group skinning (#12/#15): logo + header background image as `brand`
       images (one per slot, replace-on-upload), admin Branding page,
       rendered on the brochure shell and the app's client chrome
+- [x] Shell chrome on phones (#27): below 600px the nav (and session
+      corner) folds behind a Menu toggle so the header is one row, header
+      content sits on a light scrim so it reads over any header image, and
+      the app's acting banner is a slim single line
 - [x] Group-editable email templates + per-group sender address (#16):
       per-kind markdown overrides with {{placeholder}} substitution, admin
       editor with live preview, multipart delivery (markdown text + rendered

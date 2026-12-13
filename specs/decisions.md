@@ -918,3 +918,26 @@ block silently; only soft thresholds feed the Flags page), and the
 hard-limit min-balance field points out it is normally negative
 (a positive floor blocks everyone below it — the mistake that motivated
 this entry).
+
+## 27. Shell chrome on phones: folded nav, scrim over header images — DECIDED 2026-12-13
+
+At phone widths the shell header (#12/#15) wrapped its nav to two rows,
+three with a long member name, and the acting banner (#24) stacked
+underneath: over a quarter of a 390px screen before any content. Group
+header images (#15) also put the dark-green links straight onto
+arbitrary artwork, unreadable on dark or saturated images.
+
+- **Below 600px the nav folds behind a Menu toggle**, session corner
+  included, so the header is brand + Menu on one row. The brochure does it
+  with a no-JS checkbox + label (sibling selector), keeping brochure pages
+  script-free; the app uses a button with `aria-expanded`/`aria-controls`.
+  Same breakpoint (MUI `sm`, `max-width: 599.98px`) and the same look, so
+  the two headers stay in step as #15 requires.
+- **Header content sits on a scrim**: an 88%-opaque light panel
+  (`rgba(246, 246, 242, 0.88)`) inside the header, with the group's image
+  showing around it. Text colours are chosen against the scrim, never the
+  image, so legibility holds for any upload. Unbranded groups look as
+  before (the scrim matches the plain header background).
+- **The app's acting banner is slim**: body2 type, tight padding, one
+  line.
+- Standalone PWA display still hides the header entirely (#12/#15).
