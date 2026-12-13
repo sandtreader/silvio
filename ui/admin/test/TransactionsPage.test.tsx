@@ -6,7 +6,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AdminTransaction } from '@silvio/ui-shared';
 import { TransactionsPage } from '../src/pages/TransactionsPage';
-import { makeMockApi } from './mockApi';
+import { makeCurrency, makeMockApi } from './mockApi';
 
 function makeTx(overrides: Partial<AdminTransaction> = {}): AdminTransaction {
   return {
@@ -154,6 +154,61 @@ describe('TransactionsPage', () => {
     expect(screen.getByText('reversed')).toBeInTheDocument();
     // Only the unreversed row keeps its reverse action.
     expect(screen.getAllByRole('button', { name: /reverse/i })).toHaveLength(1);
+  });
+
+  it('shows amounts at the currency scale, not minor units', async () => {
+    const api = makeMockApi();
+    api.adminTransactions.mockResolvedValue({ transactions: [makeTx()], total: 1 });
+
+    render(<TransactionsPage api={api} />);
+    expect(await screen.findByText('5.00')).toBeInTheDocument();
+    expect(screen.queryByText('500')).toBeNull();
+    expect(screen.getByText('Amount')).toBeInTheDocument();
+    expect(screen.queryByText(/minor units/i)).toBeNull();
+  });
+
+  it('honours a zero-scale currency', async () => {
+    const api = makeMockApi();
+    api.currencies.mockResolvedValue([makeCurrency({ scale: 0 })]);
+    api.adminTransactions.mockResolvedValue({ transactions: [makeTx()], total: 1 });
+
+    render(<TransactionsPage api={api} />);
+    expect(await screen.findByText('500')).toBeInTheDocument();
+  });
+
+  it('names the currency per amount when the group has several', async () => {
+    const api = makeMockApi();
+    api.currencies.mockResolvedValue([
+      makeCurrency(),
+      makeCurrency({ id: 'c-2', code: 'HRS', name: 'Hours', scale: 0 }),
+    ]);
+    api.adminTransactions.mockResolvedValue({
+      transactions: [
+        makeTx(),
+        makeTx({
+          id: 'tx-2',
+          seq: 8,
+          description: 'hours for cams',
+          // Zero-sum per currency (#6): each currency's legs balance alone,
+          // so the magnitudes are per currency, never added across them.
+          entries: [
+            { id: 'e-5', transactionId: 'tx-2', accountId: 'a-1', amount: -500,
+              accountType: 'member', currencyId: 'c-1' },
+            { id: 'e-6', transactionId: 'tx-2', accountId: 'a-2', amount: 500,
+              accountType: 'member', currencyId: 'c-1' },
+            { id: 'e-7', transactionId: 'tx-2', accountId: 'a-3', amount: -3,
+              accountType: 'member', currencyId: 'c-2' },
+            { id: 'e-8', transactionId: 'tx-2', accountId: 'a-4', amount: 3,
+              accountType: 'member', currencyId: 'c-2' },
+          ],
+        }),
+      ],
+      total: 2,
+    });
+
+    render(<TransactionsPage api={api} />);
+    expect(await screen.findByText('5.00 CAM')).toBeInTheDocument();
+    expect(screen.getByText('5.00 CAM, 3 HRS')).toBeInTheDocument();
   });
 
   it('offers no reverse action on a pending transaction', async () => {

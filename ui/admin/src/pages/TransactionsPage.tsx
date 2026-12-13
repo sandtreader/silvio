@@ -24,8 +24,15 @@ import {
 } from '@mui/material';
 import UndoIcon from '@mui/icons-material/Undo';
 import { FilteredView } from '@sandtreader/rafiki';
-import type { AdminEntry, AdminTransaction, TxState } from '@silvio/ui-shared';
+import {
+  formatAmount,
+  type AdminEntry,
+  type AdminTransaction,
+  type TxState,
+} from '@silvio/ui-shared';
 import { api as realApi, type AdminApi } from '../api';
+import { useCurrencies, type CurrencyOption } from '../currencies';
+import { scaleFor } from '../money';
 
 const LIMIT = 50;
 
@@ -37,11 +44,28 @@ const STATE_COLOURS: Record<TxState, 'default' | 'success' | 'warning' | 'error'
   expired: 'default',
 };
 
-/** The transaction's magnitude: the sum of its positive legs, minor units. */
-function amountOf(tx: AdminTransaction): number {
-  return (tx.entries ?? [])
-    .filter((entry) => entry.amount > 0)
-    .reduce((sum, entry) => sum + entry.amount, 0);
+/** The transaction's magnitude per currency: the sum of its positive legs,
+ * minor units. Legs are zero-sum per currency (#6), so magnitudes in
+ * different currencies are never added together. */
+function amountsByCurrency(tx: AdminTransaction): Map<string, number> {
+  const amounts = new Map<string, number>();
+  for (const entry of tx.entries ?? []) {
+    if (entry.amount > 0)
+      amounts.set(entry.currencyId, (amounts.get(entry.currencyId) ?? 0) + entry.amount);
+  }
+  return amounts;
+}
+
+/** Amounts at each currency's scale; codes only when the group has several,
+ * where a bare number would be ambiguous. */
+function describeAmount(tx: AdminTransaction, currencies: CurrencyOption[]): string {
+  return [...amountsByCurrency(tx)]
+    .map(([currencyId, minor]) => {
+      const text = formatAmount(minor, scaleFor(currencies, currencyId));
+      const code = currencies.find((c) => c.id === currencyId)?.code;
+      return currencies.length > 1 && code !== undefined ? `${text} ${code}` : text;
+    })
+    .join(', ');
 }
 
 /** Human label for one enriched leg: member name when known, gateway
@@ -63,6 +87,7 @@ export function TransactionsPage({ api = realApi }: { api?: AdminApi }) {
   const [transactions, setTransactions] = useState<AdminTransaction[]>();
   const [total, setTotal] = useState(0);
   const [confirming, setConfirming] = useState<AdminTransaction>();
+  const currencies = useCurrencies(api);
 
   const search = useCallback(
     async (offset = 0) => {
@@ -117,7 +142,7 @@ export function TransactionsPage({ api = realApi }: { api?: AdminApi }) {
                     <TableCell>From</TableCell>
                     <TableCell>To</TableCell>
                     <TableCell>Description</TableCell>
-                    <TableCell align="right">Amount (minor units)</TableCell>
+                    <TableCell align="right">Amount</TableCell>
                     <TableCell align="right" />
                   </TableRow>
                 </TableHead>
@@ -137,7 +162,7 @@ export function TransactionsPage({ api = realApi }: { api?: AdminApi }) {
                       <TableCell>{legsOf(tx, -1)}</TableCell>
                       <TableCell>{legsOf(tx, 1)}</TableCell>
                       <TableCell>{tx.description}</TableCell>
-                      <TableCell align="right">{amountOf(tx)}</TableCell>
+                      <TableCell align="right">{describeAmount(tx, currencies)}</TableCell>
                       <TableCell align="right">
                         {/* Already-reversed rows show a chip, not the action:
                             reversing twice is legal on the ledger but never
