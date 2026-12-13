@@ -3,7 +3,7 @@
 // Composes the storage aggregates for one currency; the UI draws the graphs.
 
 import type { Storage } from '../storage/interface.js';
-import type { Id } from '../types.js';
+import type { Group, Id } from '../types.js';
 
 export interface MemberBalance {
   memberId: Id;
@@ -81,4 +81,77 @@ export async function dashboardStats(
   dormant.sort((a, b) => (a.lastTradeAt ?? '').localeCompare(b.lastTradeAt ?? ''));
 
   return { balances, flow, velocity, dormant };
+}
+
+// --- Operator console summary (#28) ------------------------------------------
+
+/** One group's health in aggregate: counts only, never member-level data,
+ *  since the operator sits outside every tenant. */
+export interface OperatorGroupSummary {
+  groupId: Id;
+  slug: string;
+  name: string;
+  status: Group['status'];
+  /** Current members: active, away or suspended (not applicants, not closed). */
+  members: number;
+  /** Applications awaiting the group's approval. */
+  applications: number;
+  /** Members with a committed trade in the last 30 days. */
+  tradingMembers: number;
+  /** Committed trades in the current calendar month, all currencies. */
+  tradesThisMonth: number;
+  lastTradeAt?: string;
+}
+
+const TRADING_WINDOW_DAYS = 30;
+
+export async function operatorSummary(
+  storage: Storage,
+  nowIso: string,
+): Promise<OperatorGroupSummary[]> {
+  const thisMonth = nowIso.slice(0, 7);
+  const cutoff = daysBefore(nowIso, TRADING_WINDOW_DAYS);
+  const rows: OperatorGroupSummary[] = [];
+  for (const group of await storage.listGroups()) {
+    let members = 0;
+    let applications = 0;
+    const current = new Set<Id>();
+    for (const member of await storage.listMembers(group.id)) {
+      if (member.status === 'applied') applications += 1;
+      else if (member.status !== 'closed') {
+        members += 1;
+        current.add(member.id);
+      }
+    }
+
+    let tradingMembers = 0;
+    let lastTradeAt: string | undefined;
+    for (const row of await storage.lastTradeAt(group.id)) {
+      if (current.has(row.memberId) && row.lastTradeAt >= cutoff && row.lastTradeAt <= nowIso) {
+        tradingMembers += 1;
+      }
+      if (lastTradeAt === undefined || row.lastTradeAt > lastTradeAt) lastTradeAt = row.lastTradeAt;
+    }
+
+    // A trade moves one currency, so per-currency counts sum without overlap.
+    let tradesThisMonth = 0;
+    for (const currency of await storage.listCurrencies(group.id)) {
+      const flow = await storage.monthlyTradeFlow(group.id, currency.id, 1);
+      tradesThisMonth += flow.find((bucket) => bucket.month === thisMonth)?.trades ?? 0;
+    }
+
+    const row: OperatorGroupSummary = {
+      groupId: group.id,
+      slug: group.slug,
+      name: group.name,
+      status: group.status,
+      members,
+      applications,
+      tradingMembers,
+      tradesThisMonth,
+    };
+    if (lastTradeAt !== undefined) row.lastTradeAt = lastTradeAt;
+    rows.push(row);
+  }
+  return rows;
 }

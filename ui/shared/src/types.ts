@@ -120,6 +120,10 @@ export type AdminStats =
 export type OperatorGroup =
   paths['/api/v1/operator/groups']['get']['responses']['200']['content']['application/json']['groups'][number];
 
+/** One row of GET /operator/summary (#28): a group's aggregate counts. */
+export type OperatorGroupSummary =
+  paths['/api/v1/operator/summary']['get']['responses']['200']['content']['application/json']['groups'][number];
+
 /** PATCH /operator/groups/{id} body: null clears plan/notes. */
 export type OperatorGroupPatch =
   paths['/api/v1/operator/groups/{id}']['patch']['requestBody']['content']['application/json'];

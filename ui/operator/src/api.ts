@@ -11,6 +11,7 @@ import {
   type Group,
   type Member,
   type OperatorGroup,
+  type OperatorGroupSummary,
   type OperatorGroupPatch,
 } from '@silvio/ui-shared';
 
@@ -52,6 +53,7 @@ async function call<T>(promise: Promise<T>): Promise<T | undefined> {
 /** Everything the operator pages need; resolves undefined on failure. */
 export interface OperatorApi {
   operatorGroups(): Promise<OperatorGroup[] | undefined>;
+  operatorSummary(): Promise<OperatorGroupSummary[] | undefined>;
   provisionGroup(
     input: CreateGroupInput,
   ): Promise<{ group: Group; currency: Currency; admin?: Member } | undefined>;
@@ -66,6 +68,7 @@ export interface OperatorApi {
 /** The real implementation over the shared ApiClient. */
 export const api: OperatorApi = {
   operatorGroups: async () => (await call(client.operatorGroups()))?.groups,
+  operatorSummary: async () => (await call(client.operatorSummary()))?.groups,
   provisionGroup: async (input) => call(client.provisionGroup(input)),
   patchOperatorGroup: async (id, patch) =>
     (await call(client.patchOperatorGroup(id, patch)))?.group,

@@ -35,6 +35,7 @@ import type {
   MemberStatus,
   NewsItem,
   OperatorGroup,
+  OperatorGroupSummary,
   OperatorGroupPatch,
   Page,
   PageVisibility,
@@ -736,6 +737,10 @@ export class ApiClient {
 
   operatorGroups(): Promise<{ groups: OperatorGroup[] }> {
     return this.operator('GET', '/groups');
+  }
+
+  operatorSummary(): Promise<{ groups: OperatorGroupSummary[] }> {
+    return this.operator('GET', '/summary');
   }
 
   provisionGroup(input: CreateGroupInput): Promise<{
