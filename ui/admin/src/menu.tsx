@@ -39,6 +39,8 @@ interface MenuNode {
   // A leaf has content; a group header has children instead (no content).
   content?: JSX.Element;
   children?: MenuNode[];
+  // Opened on login (Rafiki isDefault)
+  isDefault?: boolean;
 }
 
 const pages: MenuNode[] = [
@@ -49,6 +51,7 @@ const pages: MenuNode[] = [
     icon: 'insights',
     content: <DashboardPage />,
     requirements: ['admin.stats'],
+    isDefault: true,
   },
   {
     id: 'members',
@@ -208,6 +211,7 @@ function toStructure(node: MenuNode): MenuStructure {
   item.icon = node.icon;
   item.requirements = node.requirements;
   if (node.content) item.content = node.content;
+  if (node.isDefault) item.isDefault = true;
   if (node.children) item.children = node.children.map(toStructure);
   return item;
 }

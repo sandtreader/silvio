@@ -944,13 +944,13 @@ arbitrary artwork, unreadable on dark or saturated images.
 
 ## 28. Operator console landing summary — DECIDED 2026-12-13
 
-The operator console (#21) opened blank after login: Rafiki shows no
-content until a menu item is clicked, and has no prop for a default page.
+The operator console (#21) opened blank after login: Rafiki showed no
+content until a menu item was clicked.
 
-- **A Summary page is first in the menu and opens on login.** The app
-  selects it itself by clicking the rendered menu item once Rafiki has
-  filtered the menu (`onSessionChange` + a MutationObserver) — the only
-  hook Rafiki offers. If Rafiki grows a default-item prop, use it instead.
+- **A Summary page is first in the menu and opens on login**, marked with
+  Rafiki's `isDefault` item property (added in Rafiki 0.4.2 for this). The
+  admin app's Dashboard gets the same mark, fixing its identical blank
+  landing.
 - **`GET /api/v1/operator/summary`** returns one row per group: slug,
   name, status, and counts only — `members` (active, away or suspended;
   not applicants, not closed), `applications` (awaiting approval),

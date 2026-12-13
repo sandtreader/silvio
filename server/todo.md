@@ -191,8 +191,8 @@ loose ends. The tidy-up pass closed everything smaller.
 
 - [x] Operator group management: suspend group, edit domains, plan/status field (#20)
 - [x] Operator console landing summary (#28): `GET /operator/summary`
-      per-group aggregate counts; Summary page opens on login (fixes the
-      blank console until Groups was clicked)
+      per-group aggregate counts; Summary page opens on login via Rafiki
+      0.4.2 `isDefault` (admin Dashboard too) — fixes the blank landing
 - [ ] Migration importers: members/balances/listings from Mutual Credit Manager
       and Local Exchange installs (first-review — likely first adopters) —
       plan: [specs/plan-importers.md](../specs/plan-importers.md)

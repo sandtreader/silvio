@@ -5,7 +5,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { CssBaseline } from '@mui/material';
-import { OperatorApp } from './App';
+import { Framework } from '@sandtreader/rafiki';
 import { client } from './api';
 import { OperatorAuthenticationProvider } from './auth';
 import { buildMenu } from './menu';
@@ -17,7 +17,11 @@ const menu = buildMenu();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <CssBaseline />
-    <OperatorApp authProvider={operatorAuth} menuProvider={menu} />
+    <Framework
+      authProvider={operatorAuth}
+      menuProvider={menu}
+      title="Silvio Operator"
+    />
     <SnackbarHost />
   </React.StrictMode>,
 );

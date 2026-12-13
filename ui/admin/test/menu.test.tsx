@@ -29,6 +29,12 @@ describe('admin menu', () => {
     expect(childIds(groupOf(root, 'email'))).toEqual(['email-templates', 'broadcast']);
   });
 
+  it('opens on the Dashboard after login (Rafiki isDefault)', () => {
+    const admin = menu();
+    admin.filterWithCapabilities(['admin.*']);
+    expect(admin.findDefault()?.fullId).toBe('dashboard');
+  });
+
   it('makes group headers content-less nodes with requirements, leaves carry a page', () => {
     const groups = (menu().children ?? []).filter((c) => (c.children?.length ?? 0) > 0);
     expect(groups.map((g) => g.id)).toEqual(['members', 'policies', 'audit', 'content', 'email']);

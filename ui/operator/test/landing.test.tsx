@@ -1,11 +1,14 @@
-// The console must not land on a blank page after login (#28): Rafiki shows
-// nothing until a menu item is chosen, so the app selects Summary itself.
+// The console must not land on a blank page after login (#28): the Summary
+// menu item carries Rafiki's isDefault.
 
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { AuthenticationProvider, SessionState } from '@sandtreader/rafiki';
-import { OperatorApp } from '../src/App';
+import {
+  Framework,
+  type AuthenticationProvider,
+  type SessionState,
+} from '@sandtreader/rafiki';
 import { buildMenu } from '../src/menu';
 import { makeMockApi, makeSummaryRow } from './mockApi';
 
@@ -25,7 +28,9 @@ describe('operator console landing', () => {
   it('shows the summary straight after login', async () => {
     const api = makeMockApi();
     api.operatorSummary.mockResolvedValue([makeSummaryRow({ name: 'CamLETS' })]);
-    render(<OperatorApp authProvider={fakeAuth} menuProvider={buildMenu(api)} />);
+    render(
+      <Framework authProvider={fakeAuth} menuProvider={buildMenu(api)} title="Silvio Operator" />,
+    );
 
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/User name/), 'op@example.com');

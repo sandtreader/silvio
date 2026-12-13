@@ -14,19 +14,19 @@ interface PageDefinition {
   icon: string; // Material Icons font name, snake_case
   content: JSX.Element;
   requirements: string[];
+  isDefault?: boolean;
 }
 
-/** The page the console opens on after login (#28). */
-export const LANDING_PAGE_ID = 'summary';
-
 const pages = (api: OperatorApi): PageDefinition[] => [
-  // Platform at a glance (#28): totals and per-group aggregate counts.
+  // Platform at a glance (#28): totals and per-group aggregate counts; the
+  // console opens here on login.
   {
-    id: LANDING_PAGE_ID,
+    id: 'summary',
     name: 'Summary',
     icon: 'insights',
     content: <SummaryPage api={api} />,
     requirements: ['operator.groups'],
+    isDefault: true,
   },
   // All groups with per-group management (#20): rename, suspend/reinstate,
   // plan, operator notes, domains.
@@ -54,6 +54,7 @@ export function buildMenu(api: OperatorApi = realApi): StaticMenuProvider {
     item.icon = page.icon;
     item.content = page.content;
     item.requirements = page.requirements;
+    if (page.isDefault) item.isDefault = true;
     return item;
   });
   return new StaticMenuProvider(root);
