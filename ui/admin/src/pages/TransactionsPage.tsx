@@ -150,7 +150,9 @@ export function TransactionsPage({ api = realApi }: { api?: AdminApi }) {
                   {filtered.map((tx) => (
                     <TableRow key={tx.id}>
                       <TableCell>{tx.seq ?? '—'}</TableCell>
-                      <TableCell>{tx.createdAt.slice(0, 10)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {tx.createdAt.slice(0, 10)}
+                      </TableCell>
                       <TableCell>{tx.type}</TableCell>
                       <TableCell>
                         <Chip

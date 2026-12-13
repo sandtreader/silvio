@@ -211,6 +211,15 @@ describe('TransactionsPage', () => {
     expect(screen.getByText('5.00 CAM, 3 HRS')).toBeInTheDocument();
   });
 
+  it('keeps the date on one line', async () => {
+    const api = makeMockApi();
+    api.adminTransactions.mockResolvedValue({ transactions: [makeTx()], total: 1 });
+
+    render(<TransactionsPage api={api} />);
+    const date = await screen.findByText('2026-07-01');
+    expect(date.closest('td')).toHaveStyle({ whiteSpace: 'nowrap' });
+  });
+
   it('offers no reverse action on a pending transaction', async () => {
     const api = makeMockApi();
     api.adminTransactions.mockResolvedValue({
