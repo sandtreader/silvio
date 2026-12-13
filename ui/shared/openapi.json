@@ -3992,7 +3992,38 @@
                     ]
                   },
                   "config": {
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "thresholds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "balance",
+                            "level"
+                          ],
+                          "properties": {
+                            "balance": {
+                              "type": "integer"
+                            },
+                            "level": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "minBalance": {
+                        "type": "integer"
+                      },
+                      "maxBalance": {
+                        "type": "integer"
+                      },
+                      "maxAmount": {
+                        "type": "integer"
+                      }
+                    }
                   }
                 }
               }
@@ -4045,7 +4076,38 @@
                     "type": "boolean"
                   },
                   "config": {
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "thresholds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "balance",
+                            "level"
+                          ],
+                          "properties": {
+                            "balance": {
+                              "type": "integer"
+                            },
+                            "level": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "minBalance": {
+                        "type": "integer"
+                      },
+                      "maxBalance": {
+                        "type": "integer"
+                      },
+                      "maxAmount": {
+                        "type": "integer"
+                      }
+                    }
                   }
                 }
               }
@@ -5798,14 +5860,6 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "slug",
-            "required": true
-          },
-          {
-            "schema": {
               "type": "string",
               "enum": [
                 "logo",
@@ -5851,14 +5905,6 @@
       },
       "delete": {
         "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "slug",
-            "required": true
-          },
           {
             "schema": {
               "type": "string",
@@ -6134,14 +6180,6 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "slug",
-            "required": true
-          },
-          {
-            "schema": {
               "type": "string",
               "enum": [
                 "welcome",
@@ -6240,14 +6278,6 @@
       },
       "delete": {
         "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "slug",
-            "required": true
-          },
           {
             "schema": {
               "type": "string",
@@ -7396,6 +7426,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -7996,6 +8034,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -8041,6 +8087,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -8081,6 +8135,14 @@
     "/api/v1/g/{slug}/transactions/{id}/cancel": {
       "post": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -8288,6 +8350,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -8328,6 +8398,14 @@
     "/api/v1/g/{slug}/listings/{id}/photos/{imageId}": {
       "delete": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -8381,6 +8459,14 @@
     "/api/v1/g/{slug}/listings/{id}/renew": {
       "post": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -8452,6 +8538,14 @@
           }
         },
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -8711,6 +8805,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -8888,6 +8990,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -8996,6 +9106,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -9036,6 +9154,14 @@
     "/api/v1/g/{slug}/admin/members/{id}/suspend": {
       "post": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -9086,6 +9212,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -9126,6 +9260,14 @@
     "/api/v1/g/{slug}/admin/members/{id}/remove": {
       "post": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -9199,6 +9341,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -9239,6 +9389,14 @@
     "/api/v1/g/{slug}/admin/members/{id}/act-as": {
       "post": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -9469,7 +9627,38 @@
                     ]
                   },
                   "config": {
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "thresholds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "balance",
+                            "level"
+                          ],
+                          "properties": {
+                            "balance": {
+                              "type": "integer"
+                            },
+                            "level": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "minBalance": {
+                        "type": "integer"
+                      },
+                      "maxBalance": {
+                        "type": "integer"
+                      },
+                      "maxAmount": {
+                        "type": "integer"
+                      }
+                    }
                   }
                 }
               }
@@ -9532,7 +9721,38 @@
                     "type": "boolean"
                   },
                   "config": {
-                    "type": "object"
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "thresholds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "balance",
+                            "level"
+                          ],
+                          "properties": {
+                            "balance": {
+                              "type": "integer"
+                            },
+                            "level": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "minBalance": {
+                        "type": "integer"
+                      },
+                      "maxBalance": {
+                        "type": "integer"
+                      },
+                      "maxAmount": {
+                        "type": "integer"
+                      }
+                    }
                   }
                 }
               }
@@ -9540,6 +9760,14 @@
           }
         },
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -9588,6 +9816,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -9628,6 +9864,14 @@
     "/api/v1/g/{slug}/admin/demurrage/{currencyId}/bands": {
       "get": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -9707,6 +9951,14 @@
           }
         },
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -9916,6 +10168,14 @@
     "/api/v1/g/{slug}/admin/restrictions/{memberId}": {
       "delete": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -10294,6 +10554,14 @@
     "/api/v1/g/{slug}/admin/transactions/{id}/reverse": {
       "post": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -10688,6 +10956,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -10733,6 +11009,14 @@
             "in": "query",
             "name": "moveTo",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
           },
           {
             "schema": {
@@ -10951,6 +11235,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -10989,6 +11281,14 @@
       },
       "delete": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -11182,6 +11482,14 @@
               "type": "string"
             },
             "in": "path",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
             "name": "id",
             "required": true
           }
@@ -11220,6 +11528,14 @@
       },
       "delete": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"
@@ -11368,6 +11684,14 @@
     "/api/v1/g/{slug}/admin/images/{id}": {
       "delete": {
         "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          },
           {
             "schema": {
               "type": "string"

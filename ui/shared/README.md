@@ -20,6 +20,15 @@ consume it.
   endpoints (login, provisioning, group management).
   Every failure — HTTP error, network failure, malformed body — surfaces as
   `ApiError` (`code`, `message`, `status`).
+  Each method names its route by OpenAPI key (`this.tenant('get',
+  '/members/{id}', { params: { id } })`), so method, path params, query, body
+  and result type all come from `api-types.ts` and nothing is restated at the
+  call site (decision #29). A mistyped route or a changed server schema is a
+  `tsc` error here, not a runtime surprise.
+- `src/routes.ts` — the route typing behind that (`JsonResponse`, `JsonBody`,
+  `Query`, `CallOptions`, `TenantRoute`, `OperatorRoute`) and `buildPath`.
+  Request input types (`PayInput`, `TransactionFilter`, …) are aliases of
+  these, not hand-written.
 - `src/money.ts` — `formatAmount` and `parseAmount`. Amounts are integer
   minor units; conversion to/from decimal text is pure string arithmetic,
   never float multiplication.
@@ -51,10 +60,12 @@ cd ../ui/shared && npm run generate  # openapi-typescript -> src/api-types.ts
 npm run build
 ```
 
+CI regenerates both files and fails if they differ from what is committed.
+
 ## Other scripts
 
 ```sh
-npm run check   # typecheck only
+npm run check   # typecheck, including the type-level tests in test/routes.test.ts
 npm test        # vitest run
 ```
 

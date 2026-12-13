@@ -2523,7 +2523,15 @@ export interface paths {
                         currencyId: string;
                         /** @enum {string} */
                         type: "soft_threshold" | "hard_limit" | "max_payment";
-                        config: Record<string, never>;
+                        config: {
+                            thresholds?: {
+                                balance: number;
+                                level: string;
+                            }[];
+                            minBalance?: number;
+                            maxBalance?: number;
+                            maxAmount?: number;
+                        };
                     };
                 };
             };
@@ -2614,7 +2622,15 @@ export interface paths {
                 content: {
                     "application/json": {
                         enabled?: boolean;
-                        config?: Record<string, never>;
+                        config?: {
+                            thresholds?: {
+                                balance: number;
+                                level: string;
+                            }[];
+                            minBalance?: number;
+                            maxBalance?: number;
+                            maxAmount?: number;
+                        };
                     };
                 };
             };
@@ -3863,7 +3879,6 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    slug: string;
                     slot: "logo" | "header";
                 };
                 cookie?: never;
@@ -3898,7 +3913,6 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    slug: string;
                     slot: "logo" | "header";
                 };
                 cookie?: never;
@@ -4089,7 +4103,6 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    slug: string;
                     kind: "welcome" | "invoice_received" | "payment_held" | "payment_received" | "payment_accepted" | "payment_declined" | "payment_auto_accepted_payer" | "payment_auto_accepted_payee" | "invoice_expired" | "restriction_imposed" | "restriction_lifted" | "password_reset" | "email_verify" | "digest" | "listing_expiry_warning" | "invite";
                 };
                 cookie?: never;
@@ -4137,7 +4150,6 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    slug: string;
                     kind: "welcome" | "invoice_received" | "payment_held" | "payment_received" | "payment_accepted" | "payment_declined" | "payment_auto_accepted_payer" | "payment_auto_accepted_payee" | "invoice_expired" | "restriction_imposed" | "restriction_lifted" | "password_reset" | "email_verify" | "digest" | "listing_expiry_warning" | "invite";
                 };
                 cookie?: never;
@@ -5006,6 +5018,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -5460,6 +5473,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -5508,6 +5522,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -5556,6 +5571,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -5701,6 +5717,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -5750,6 +5767,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                     imageId: string;
                 };
@@ -5798,6 +5816,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -5845,6 +5864,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6084,6 +6104,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6224,6 +6245,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6321,6 +6343,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6369,6 +6392,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6417,6 +6441,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6465,6 +6490,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6513,6 +6539,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6568,6 +6595,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6762,7 +6790,15 @@ export interface paths {
                         currencyId: string;
                         /** @enum {string} */
                         type: "soft_threshold" | "hard_limit" | "max_payment";
-                        config: Record<string, never>;
+                        config: {
+                            thresholds?: {
+                                balance: number;
+                                level: string;
+                            }[];
+                            minBalance?: number;
+                            maxBalance?: number;
+                            maxAmount?: number;
+                        };
                     };
                 };
             };
@@ -6810,6 +6846,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6845,6 +6882,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -6853,7 +6891,15 @@ export interface paths {
                 content: {
                     "application/json": {
                         enabled?: boolean;
-                        config?: Record<string, never>;
+                        config?: {
+                            thresholds?: {
+                                balance: number;
+                                level: string;
+                            }[];
+                            minBalance?: number;
+                            maxBalance?: number;
+                            maxAmount?: number;
+                        };
                     };
                 };
             };
@@ -6894,6 +6940,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     currencyId: string;
                 };
                 cookie?: never;
@@ -6927,6 +6974,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     currencyId: string;
                 };
                 cookie?: never;
@@ -7121,6 +7169,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     memberId: string;
                 };
                 cookie?: never;
@@ -7314,6 +7363,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -7554,6 +7604,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -7590,6 +7641,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -7733,6 +7785,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -7768,6 +7821,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -7913,6 +7967,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -7948,6 +8003,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;
@@ -8084,6 +8140,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    slug: string;
                     id: string;
                 };
                 cookie?: never;

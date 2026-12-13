@@ -962,3 +962,41 @@ content until a menu item was clicked.
   no new storage contract.
 - Platform totals (groups active/suspended, members, applications,
   trading members, trades this month) are summed in the UI from the rows.
+
+## 29. One source for API shapes: the client is typed from the route schemas — DECIDED 2026-12-13
+
+The Fastify route schemas already generated `openapi.json` and from it
+`ui/shared/src/api-types.ts`, but each `ApiClient` method restated its
+method, path, request body and response envelope by hand. Nothing checked
+those against the generated types, so a drift compiled and failed only at
+runtime.
+
+- **The route schemas are the single source of every request and
+  response shape.** No shared Zod/TypeBox package: it would mean
+  rewriting every route schema and the drift guards and shipping
+  validators to the browser, to replace a generated chain that works.
+- **`ApiClient` names each route by its OpenAPI key** —
+  `this.tenant('get', '/members/{id}', { params: { id } })` — and
+  `ui/shared/src/routes.ts` derives the allowed methods, path params,
+  query, JSON body and success (200, else 201) body from `paths`. Method
+  return types are inferred, never written. A mistyped route, a wrong
+  method, a missing param or a changed server schema fails `tsc`. Request
+  input types (`PayInput`, `TransactionFilter`, …) are aliases of the
+  generated body/query types. Our own ~100-line helper rather than
+  `openapi-fetch`, to keep `ApiError`, the tenancy prefix and cookie
+  handling unchanged. Only hostname-mode keys are typed; `/g/{slug}` is
+  added at runtime.
+- **CI enforces the regeneration chain**: the test job regenerates
+  `openapi.json` and `api-types.ts` and fails on any diff, and runs
+  `ui/shared`'s `npm run check` so the type-level tests are enforced.
+- **The OpenAPI document's path params follow each URL.** One params
+  schema serves both tenancy mounts, so the swagger `transform` rewrites
+  the documented path params to exactly the URL's — previously hostname
+  routes for branding and email templates claimed a `slug` param and the
+  `/g/{slug}` mirrors omitted it. Pinned by an API test.
+- **Credit policy `config` request bodies use the `CreditPolicy` config
+  schema** instead of a bare `object` (which generated as an empty
+  record). A malformed config is now a 400; it was a 500.
+- Not done here: typing handler returns from the inline route schemas
+  (`@fastify/type-provider-json-schema-to-ts`). The serializer still
+  guards what is sent; component schemas keep their drift guards.

@@ -163,6 +163,28 @@ describe('admin API', () => {
     expect(list.json().policies[0].enabled).toBe(false);
   });
 
+  it('credit policy config is validated against its documented shape (#29)', async () => {
+    const created = await app.inject({
+      method: 'POST', url: '/api/v1/admin/policies',
+      headers: { host: HOST, cookie: adminCookie },
+      payload: { currencyId: cams.id, type: 'hard_limit', config: { minBalance: 'lots' } },
+    });
+    expect(created.statusCode).toBe(400);
+
+    const ok = await app.inject({
+      method: 'POST', url: '/api/v1/admin/policies',
+      headers: { host: HOST, cookie: adminCookie },
+      payload: { currencyId: cams.id, type: 'max_payment', config: { maxAmount: 300 } },
+    });
+    expect(ok.statusCode).toBe(201);
+    const patched = await app.inject({
+      method: 'PATCH', url: `/api/v1/admin/policies/${ok.json().policy.id}`,
+      headers: { host: HOST, cookie: adminCookie },
+      payload: { config: { maxAmount: 1.5 } },
+    });
+    expect(patched.statusCode).toBe(400);
+  });
+
   it('deletes a credit policy, with the deletion audited', async () => {
     const created = await app.inject({
       method: 'POST', url: '/api/v1/admin/policies',
