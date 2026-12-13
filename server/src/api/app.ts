@@ -87,7 +87,7 @@ import {
   scanPayment,
 } from '../services/paymentrequest.js';
 import { recordAudit } from '../services/audit.js';
-import { dashboardStats } from '../services/stats.js';
+import { dashboardStats, operatorSummary } from '../services/stats.js';
 import {
   AUDIT_EVENT_WITH_LABELS,
   GROUP_STATUS,
@@ -3809,6 +3809,43 @@ export async function buildApp(
         ),
       };
     },
+  );
+
+  // Landing summary (#28): per-group aggregates only — the operator sits
+  // outside every tenant, so no member names or balances.
+  app.get(
+    '/api/v1/operator/summary',
+    {
+      preHandler: requireOperator,
+      schema: {
+        response: respond(
+          200,
+          body({
+            groups: {
+              type: 'array',
+              items: body(
+                {
+                  groupId: { type: 'string' },
+                  slug: { type: 'string' },
+                  name: { type: 'string' },
+                  status: { type: 'string', enum: ['active', 'suspended'] },
+                  members: { type: 'integer' },
+                  applications: { type: 'integer' },
+                  tradingMembers: { type: 'integer' },
+                  tradesThisMonth: { type: 'integer' },
+                  lastTradeAt: { type: 'string' },
+                },
+                [
+                  'groupId', 'slug', 'name', 'status', 'members',
+                  'applications', 'tradingMembers', 'tradesThisMonth',
+                ],
+              ),
+            },
+          }),
+        ),
+      },
+    },
+    async () => ({ groups: await operatorSummary(storage, new Date().toISOString()) }),
   );
 
   // --- Operator group management (#20): lifecycle status, plan label, ---

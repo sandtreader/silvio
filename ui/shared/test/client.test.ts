@@ -519,6 +519,14 @@ describe('path construction', () => {
     expect(lastCall(mock).url).toBe('/api/v1/operator/groups');
   });
 
+  it('fetches the operator summary outside any tenant (#28)', async () => {
+    const mock = stubFetch(200, { groups: [] });
+    const { groups } = await new ApiClient({ group: 'camlets' }).operatorSummary();
+    expect(lastCall(mock).url).toBe('/api/v1/operator/summary');
+    expect(lastCall(mock).init.method).toBe('GET');
+    expect(groups).toEqual([]);
+  });
+
   it('routes operator login and group provisioning', async () => {
     const mock = stubFetch(201, { group: {}, currency: {} });
     const client = new ApiClient({ baseUrl: 'https://silvio.example' });

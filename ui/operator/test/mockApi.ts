@@ -2,7 +2,12 @@
 // mock resolving undefined ("call failed") unless a test overrides it.
 
 import { vi } from 'vitest';
-import type { Currency, Group, OperatorGroup } from '@silvio/ui-shared';
+import type {
+  Currency,
+  Group,
+  OperatorGroup,
+  OperatorGroupSummary,
+} from '@silvio/ui-shared';
 import type { OperatorApi } from '../src/api';
 
 export function makeOperatorGroup(
@@ -35,11 +40,28 @@ export function makeCurrency(overrides: Partial<Currency> = {}): Currency {
   };
 }
 
+export function makeSummaryRow(
+  overrides: Partial<OperatorGroupSummary> = {},
+): OperatorGroupSummary {
+  return {
+    groupId: 'g-1',
+    slug: 'camlets',
+    name: 'CamLETS',
+    status: 'active',
+    members: 0,
+    applications: 0,
+    tradingMembers: 0,
+    tradesThisMonth: 0,
+    ...overrides,
+  };
+}
+
 export type MockOperatorApi = { [K in keyof OperatorApi]: ReturnType<typeof vi.fn> };
 
 export function makeMockApi(): MockOperatorApi {
   return {
     operatorGroups: vi.fn().mockResolvedValue([]),
+    operatorSummary: vi.fn().mockResolvedValue([]),
     provisionGroup: vi.fn().mockResolvedValue(undefined),
     patchOperatorGroup: vi.fn().mockResolvedValue(undefined),
     addGroupDomain: vi.fn().mockResolvedValue(true),

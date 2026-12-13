@@ -941,3 +941,24 @@ arbitrary artwork, unreadable on dark or saturated images.
 - **The app's acting banner is slim**: body2 type, tight padding, one
   line.
 - Standalone PWA display still hides the header entirely (#12/#15).
+
+## 28. Operator console landing summary — DECIDED 2026-12-13
+
+The operator console (#21) opened blank after login: Rafiki shows no
+content until a menu item is clicked, and has no prop for a default page.
+
+- **A Summary page is first in the menu and opens on login.** The app
+  selects it itself by clicking the rendered menu item once Rafiki has
+  filtered the menu (`onSessionChange` + a MutationObserver) — the only
+  hook Rafiki offers. If Rafiki grows a default-item prop, use it instead.
+- **`GET /api/v1/operator/summary`** returns one row per group: slug,
+  name, status, and counts only — `members` (active, away or suspended;
+  not applicants, not closed), `applications` (awaiting approval),
+  `tradingMembers` (current members with a committed trade in the last
+  30 days), `tradesThisMonth` (committed trades in the current calendar
+  month, all currencies) and `lastTradeAt`. **Aggregates only**: the
+  operator sits outside every tenant and sees no member names or
+  balances. Composed from existing storage queries (groups are few), so
+  no new storage contract.
+- Platform totals (groups active/suspended, members, applications,
+  trading members, trades this month) are summed in the UI from the rows.

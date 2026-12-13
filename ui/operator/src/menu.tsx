@@ -3,8 +3,10 @@
 // (auth.ts) — there is no finer capability model at the platform tier.
 
 import { MenuStructure, StaticMenuProvider } from '@sandtreader/rafiki';
+import { api as realApi, type OperatorApi } from './api';
 import { GroupsPage } from './pages/GroupsPage';
 import { ProvisionPage } from './pages/ProvisionPage';
+import { SummaryPage } from './pages/SummaryPage';
 
 interface PageDefinition {
   id: string;
@@ -14,14 +16,25 @@ interface PageDefinition {
   requirements: string[];
 }
 
-const pages: PageDefinition[] = [
+/** The page the console opens on after login (#28). */
+export const LANDING_PAGE_ID = 'summary';
+
+const pages = (api: OperatorApi): PageDefinition[] => [
+  // Platform at a glance (#28): totals and per-group aggregate counts.
+  {
+    id: LANDING_PAGE_ID,
+    name: 'Summary',
+    icon: 'insights',
+    content: <SummaryPage api={api} />,
+    requirements: ['operator.groups'],
+  },
   // All groups with per-group management (#20): rename, suspend/reinstate,
   // plan, operator notes, domains.
   {
     id: 'groups',
     name: 'Groups',
     icon: 'groups',
-    content: <GroupsPage />,
+    content: <GroupsPage api={api} />,
     requirements: ['operator.groups'],
   },
   // Provision a new tenant (decision #2 via POST /operator/groups).
@@ -29,14 +42,14 @@ const pages: PageDefinition[] = [
     id: 'provision',
     name: 'Provision group',
     icon: 'add_business',
-    content: <ProvisionPage />,
+    content: <ProvisionPage api={api} />,
     requirements: ['operator.provision'],
   },
 ];
 
-export function buildMenu(): StaticMenuProvider {
+export function buildMenu(api: OperatorApi = realApi): StaticMenuProvider {
   const root = new MenuStructure('root', 'root');
-  root.children = pages.map((page) => {
+  root.children = pages(api).map((page) => {
     const item = new MenuStructure(page.id, page.name);
     item.icon = page.icon;
     item.content = page.content;
