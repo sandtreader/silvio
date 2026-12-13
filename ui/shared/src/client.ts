@@ -6,52 +6,30 @@
 // anything else.
 
 import type {
-  AdminAuditEvent,
-  AdminStats,
-  AdminTransaction,
-  ApiScope,
-  ApiToken,
   BrandSlot,
-  Category,
-  Currency,
-  DecodedPaymentRequest,
   DemurrageBand,
-  DemurrageRun,
-  DigestFrequency,
-  DirectoryMember,
-  EmailTemplate,
   EmailTemplateKind,
-  Flag,
-  Group,
-  GroupBalance,
-  GroupSettings,
-  Image,
-  Listing,
   ListingBadge,
-  ListingType,
-  Me,
-  Member,
   MemberRole,
   MemberStatus,
-  NewsItem,
-  OperatorGroup,
-  OperatorGroupSummary,
   OperatorGroupPatch,
-  Page,
-  PageVisibility,
   PaymentRequestInput,
-  PendingItem,
-  Person,
-  Policy,
-  Restriction,
   SearchDomain,
-  SearchResult,
-  ShellInfo,
-  StatementLine,
-  TradeStats,
-  Transaction,
 } from './types.js';
-import type { CreditPolicyConfig, CreditPolicyType, TxState, TxType } from './types.js';
+import { buildPath } from './routes.js';
+import type {
+  CallArgs,
+  JsonBody,
+  JsonResponse,
+  Method,
+  MethodsOf,
+  OperatorPath,
+  OperatorRoute,
+  Query,
+  RawOptions,
+  TenantPath,
+  TenantRoute,
+} from './routes.js';
 
 /** The server's {error: {code, message}} shape, plus the HTTP status. */
 export class ApiError extends Error {
@@ -76,96 +54,26 @@ export interface ApiClientOptions {
 export type TxAction = 'accept' | 'decline' | 'cancel';
 export type MemberAction = 'approve' | 'suspend' | 'reinstate' | 'remove';
 
-export interface PayInput {
-  payeeMemberId: string;
-  currencyId: string;
-  amount: number; // minor units
-  description?: string;
-}
+// Request inputs are the server's request schemas (#29), named for callers.
 
-export interface InvoiceInput {
-  payerMemberId: string;
-  currencyId: string;
-  amount: number; // minor units
-  description?: string;
-}
-
-export interface ListingInput {
-  type: ListingType;
-  title: string;
-  description: string;
-  categoryId: string;
-  priceAmount?: number;
-  priceCurrencyId?: string;
-  rateText?: string;
-  expiresAt?: string;
-}
-
-export interface ApplicationInput {
-  displayName: string;
-  personName: string;
-  email: string;
-  password: string;
-}
+export type PayInput = JsonBody<'/api/v1/payments', 'post'>;
+export type InvoiceInput = JsonBody<'/api/v1/invoices', 'post'>;
+export type ListingInput = JsonBody<'/api/v1/listings', 'post'>;
+export type ApplicationInput = JsonBody<'/api/v1/applications', 'post'>;
 
 /** POST /me/tokens body (decision #9). Amount caps are integer minor units;
  * maxPeriodAmount and periodDays must be given together; trade:autonomous
  * requires maxTxAmount (the server enforces both). */
-export interface CreateTokenInput {
-  label: string;
-  scopes: ApiScope[];
-  maxTxAmount?: number;
-  maxPeriodAmount?: number;
-  periodDays?: number;
-  expiresAt?: string;
-}
+export type CreateTokenInput = JsonBody<'/api/v1/me/tokens', 'post'>;
 
-export interface PolicyInput {
-  currencyId: string;
-  type: CreditPolicyType;
-  config: CreditPolicyConfig;
-}
-
-export interface TransactionFilter {
-  q?: string;
-  memberId?: string;
-  currencyId?: string;
-  type?: TxType;
-  state?: TxState;
-  limit?: number;
-  offset?: number;
-}
-
-export interface AuditFilter {
-  action?: string;
-  entityType?: string;
-  entityId?: string;
-  limit?: number;
-  offset?: number;
-}
-
-export interface PageInput {
-  slug: string;
-  title: string;
-  body: string; // markdown source (decision #13)
-  visibility: PageVisibility;
-  position?: number;
-}
-
-export interface NewsInput {
-  title: string;
-  body: string; // markdown source (decision #13)
-  publishedAt?: string; // server defaults to now when omitted
-  expiresAt?: string;
-}
-
-export interface CreateGroupInput {
-  slug: string;
-  name: string;
-  hostname?: string;
-  currency: { code: string; name: string; scale?: number; demurrageDay?: number };
-  admin?: { displayName: string; personName: string; email: string; password?: string };
-}
+export type PolicyInput = JsonBody<'/api/v1/admin/policies', 'post'>;
+export type TransactionFilter = Query<'/api/v1/admin/transactions', 'get'>;
+export type AuditFilter = Query<'/api/v1/admin/audit', 'get'>;
+/** Body is markdown source (decision #13). */
+export type PageInput = JsonBody<'/api/v1/admin/pages', 'post'>;
+/** Body is markdown source (decision #13); publishedAt defaults to now. */
+export type NewsInput = JsonBody<'/api/v1/admin/news', 'post'>;
+export type CreateGroupInput = JsonBody<'/api/v1/operator/groups', 'post'>;
 
 export class ApiClient {
   private readonly baseUrl: string;
@@ -181,28 +89,54 @@ export class ApiClient {
     return this.group === undefined ? '/api/v1' : `/api/v1/g/${this.group}`;
   }
 
-  private request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const init: RequestInit = { method, credentials: 'include' };
+  // Every call names its route by OpenAPI key (#29), so method, params,
+  // query, body and result are checked against api-types.ts.
+
+  private tenant<R extends TenantRoute, M extends MethodsOf<TenantPath<R>>>(
+    method: M,
+    route: R,
+    ...[options]: CallArgs<TenantPath<R>, M>
+  ): Promise<JsonResponse<TenantPath<R>, M>> {
+    return this.call(method, this.groupPath(), route, options as RawOptions | undefined);
+  }
+
+  private operator<R extends OperatorRoute, M extends MethodsOf<OperatorPath<R>>>(
+    method: M,
+    route: R,
+    ...[options]: CallArgs<OperatorPath<R>, M>
+  ): Promise<JsonResponse<OperatorPath<R>, M>> {
+    return this.call(method, '/api/v1/operator', route, options as RawOptions | undefined);
+  }
+
+  /** Raw (non-JSON) request body, e.g. an image Blob (decision #14). */
+  private tenantUpload<R extends TenantRoute, M extends MethodsOf<TenantPath<R>>>(
+    method: M,
+    route: R,
+    data: Blob,
+    mime: string,
+    ...[options]: CallArgs<TenantPath<R>, M>
+  ): Promise<JsonResponse<TenantPath<R>, M>> {
+    return this.send(this.groupPath() + buildPath(route, options as RawOptions | undefined), {
+      method: method.toUpperCase(),
+      credentials: 'include',
+      headers: { 'content-type': mime },
+      body: data,
+    });
+  }
+
+  private call<T>(
+    method: Method,
+    prefix: string,
+    route: string,
+    options: RawOptions = {},
+  ): Promise<T> {
+    const init: RequestInit = { method: method.toUpperCase(), credentials: 'include' };
+    const body = options.body;
     if (body !== undefined) {
       init.headers = { 'content-type': 'application/json' };
       init.body = JSON.stringify(body);
     }
-    return this.send<T>(path, init);
-  }
-
-  /** Raw (non-JSON) request body, e.g. an image Blob (decision #14). */
-  private rawRequest<T>(
-    method: string,
-    path: string,
-    body: BodyInit,
-    contentType: string,
-  ): Promise<T> {
-    return this.send<T>(path, {
-      method,
-      credentials: 'include',
-      headers: { 'content-type': contentType },
-      body,
-    });
+    return this.send<T>(prefix + buildPath(route, options), init);
   }
 
   private async send<T>(path: string, init: RequestInit): Promise<T> {
@@ -233,97 +167,82 @@ export class ApiClient {
     return parsed as T;
   }
 
-  private tenant<T>(method: string, path: string, body?: unknown): Promise<T> {
-    return this.request<T>(method, this.groupPath() + path, body);
-  }
-
-  private operator<T>(method: string, path: string, body?: unknown): Promise<T> {
-    return this.request<T>(method, `/api/v1/operator${path}`, body);
-  }
-
   // --- Auth and profile ------------------------------------------------------
 
-  login(email: string, password: string): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/auth/login', { email, password });
+  login(email: string, password: string) {
+    return this.tenant('post', '/auth/login', { body: { email, password } });
   }
 
-  logout(): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/auth/logout');
+  logout() {
+    return this.tenant('post', '/auth/logout');
   }
 
   // Password reset and email verification: forgot always returns ok (no
   // account enumeration); reset/verify consume a single-use emailed token
   // and 400 when it is invalid, expired or already used.
 
-  forgotPassword(email: string): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/auth/forgot', { email });
+  forgotPassword(email: string) {
+    return this.tenant('post', '/auth/forgot', { body: { email } });
   }
 
-  resetPassword(token: string, password: string): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/auth/reset', { token, password });
+  resetPassword(token: string, password: string) {
+    return this.tenant('post', '/auth/reset', { body: { token, password } });
   }
 
-  verifyEmail(token: string): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/auth/verify', { token });
+  verifyEmail(token: string) {
+    return this.tenant('post', '/auth/verify', { body: { token } });
   }
 
   /** Joint-member invite acceptance (#23): single-use emailed token + the
    * invitee's chosen password; 400 when invalid, expired or already used. */
-  acceptInvite(token: string, password: string): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/auth/accept-invite', { token, password });
+  acceptInvite(token: string, password: string) {
+    return this.tenant('post', '/auth/accept-invite', { body: { token, password } });
   }
 
-  me(): Promise<Me> {
-    return this.tenant('GET', '/me');
+  me() {
+    return this.tenant('get', '/me');
   }
 
   /** End an acts-for-member session (#24); a no-op when not acting. */
-  stopActing(): Promise<{ ok: boolean }> {
-    return this.tenant('POST', '/me/stop-acting');
+  stopActing() {
+    return this.tenant('post', '/me/stop-acting');
   }
 
-  updateMe(patch: {
-    confirmIncoming?: boolean;
-    displayName?: string;
-    digestFrequency?: DigestFrequency; // offers & wants digest cadence (#17)
-    neighbourhood?: string | null; // free-text locality; null clears
-  }): Promise<{ member: Member }> {
-    return this.tenant('PATCH', '/me', patch);
+  /** digestFrequency is the offers & wants digest cadence (#17);
+   * neighbourhood is free-text locality, null clears it. */
+  updateMe(patch: JsonBody<'/api/v1/me', 'patch'>) {
+    return this.tenant('patch', '/me', { body: patch });
   }
 
-  statement(
-    currencyId: string,
-    page?: { limit?: number; offset?: number },
-  ): Promise<{ lines: StatementLine[]; total: number }> {
-    const params = new URLSearchParams({ currencyId });
-    if (page?.limit !== undefined) params.set('limit', String(page.limit));
-    if (page?.offset !== undefined) params.set('offset', String(page.offset));
-    return this.tenant('GET', `/me/statement?${params}`);
+  statement(currencyId: string, page: { limit?: number; offset?: number } = {}) {
+    return this.tenant('get', '/me/statement', {
+      query: { currencyId, limit: page.limit, offset: page.offset },
+    });
   }
 
   /** Same-origin href for the CSV statement download (cookie auth). */
   statementCsvUrl(currencyId: string): string {
-    return `${this.groupPath()}/me/statement.csv?${new URLSearchParams({ currencyId })}`;
+    return this.groupPath() + buildPath('/me/statement.csv', { query: { currencyId } });
   }
 
   // Group balances transparency view (#19): 404 unless the group opts in.
-  groupBalances(currencyId: string): Promise<{ balances: GroupBalance[] }> {
-    return this.tenant('GET', `/balances?${new URLSearchParams({ currencyId })}`);
+  groupBalances(currencyId: string) {
+    return this.tenant('get', '/balances', { query: { currencyId } });
   }
 
-  pending(): Promise<{ pending: PendingItem[] }> {
-    return this.tenant('GET', '/me/pending');
+  pending() {
+    return this.tenant('get', '/me/pending');
   }
 
   // Profile photo (decision #14 phase 2): upload sends the raw image bytes as
   // the request body with the image's content type — not JSON, not multipart.
 
-  setMyPhoto(data: Blob, mime: string): Promise<{ image: Image }> {
-    return this.rawRequest('POST', `${this.groupPath()}/me/photo`, data, mime);
+  setMyPhoto(data: Blob, mime: string) {
+    return this.tenantUpload('post', '/me/photo', data, mime);
   }
 
-  deleteMyPhoto(): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', '/me/photo');
+  deleteMyPhoto() {
+    return this.tenant('delete', '/me/photo');
   }
 
   // Joint memberships (#23): the persons sharing this membership. Adding an
@@ -331,59 +250,57 @@ export class ApiClient {
   // silently); removal revokes that person's access to this membership and
   // 422s when they are the last one.
 
-  myPersons(): Promise<{ persons: Person[] }> {
-    return this.tenant('GET', '/me/persons');
+  myPersons() {
+    return this.tenant('get', '/me/persons');
   }
 
-  addPerson(name: string, email: string): Promise<{ person: Person }> {
-    return this.tenant('POST', '/me/persons', { name, email });
+  addPerson(name: string, email: string) {
+    return this.tenant('post', '/me/persons', { body: { name, email } });
   }
 
-  removePerson(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/me/persons/${encodeURIComponent(id)}`);
+  removePerson(id: string) {
+    return this.tenant('delete', '/me/persons/{id}', { params: { id } });
   }
 
   // API tokens (decision #9): personal access tokens for MCP agents/apps.
   // Cookie-session-only routes by design — a token can never manage tokens.
   // The raw value appears exactly once, in the creation response.
 
-  myTokens(): Promise<{ tokens: ApiToken[] }> {
-    return this.tenant('GET', '/me/tokens');
+  myTokens() {
+    return this.tenant('get', '/me/tokens');
   }
 
-  createToken(input: CreateTokenInput): Promise<{ token: string; apiToken: ApiToken }> {
-    return this.tenant('POST', '/me/tokens', input);
+  createToken(input: CreateTokenInput) {
+    return this.tenant('post', '/me/tokens', { body: input });
   }
 
-  revokeToken(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/me/tokens/${encodeURIComponent(id)}`);
+  revokeToken(id: string) {
+    return this.tenant('delete', '/me/tokens/{id}', { params: { id } });
   }
 
   // --- Shell chrome (decision #15) ---------------------------------------------
 
   /** Public, session-aware shell info the app's client-rendered chrome uses. */
-  shellInfo(): Promise<ShellInfo> {
-    return this.tenant('GET', '/shell');
+  shellInfo() {
+    return this.tenant('get', '/shell');
   }
 
   // --- Directory and trading --------------------------------------------------
 
-  members(filter?: { neighbourhood?: string }): Promise<{ members: DirectoryMember[] }> {
-    if (filter?.neighbourhood === undefined) return this.tenant('GET', '/members');
-    const params = new URLSearchParams({ neighbourhood: filter.neighbourhood });
-    return this.tenant('GET', `/members?${params}`);
+  members(filter: Query<'/api/v1/members', 'get'> = {}) {
+    return this.tenant('get', '/members', { query: filter });
   }
 
-  member(id: string): Promise<{ member: DirectoryMember; stats: TradeStats }> {
-    return this.tenant('GET', `/members/${encodeURIComponent(id)}`);
+  member(id: string) {
+    return this.tenant('get', '/members/{id}', { params: { id } });
   }
 
-  pay(input: PayInput): Promise<{ transaction: Transaction }> {
-    return this.tenant('POST', '/payments', input);
+  pay(input: PayInput) {
+    return this.tenant('post', '/payments', { body: input });
   }
 
-  invoice(input: InvoiceInput): Promise<{ transaction: Transaction }> {
-    return this.tenant('POST', '/invoices', input);
+  invoice(input: InvoiceInput) {
+    return this.tenant('post', '/invoices', { body: input });
   }
 
   // Signed QR payment requests (decision #22): the payee mints an opaque,
@@ -391,283 +308,240 @@ export class ApiClient {
   // (trusted payee name/amount) and commits via /payments/scan, which is
   // idempotent per payload — a double scan replays the same transaction.
 
-  mintPaymentRequest(input: PaymentRequestInput): Promise<{ payload: string }> {
-    return this.tenant('POST', '/me/payment-requests', input);
+  mintPaymentRequest(input: PaymentRequestInput) {
+    return this.tenant('post', '/me/payment-requests', { body: input });
   }
 
-  decodePaymentRequest(payload: string): Promise<DecodedPaymentRequest> {
-    return this.tenant(
-      'GET',
-      `/payment-requests/decode?${new URLSearchParams({ payload })}`,
-    );
+  decodePaymentRequest(payload: string) {
+    return this.tenant('get', '/payment-requests/decode', { query: { payload } });
   }
 
   /** amount only for open-amount requests; fixed ones carry their own. */
-  scanPayment(payload: string, amount?: number): Promise<{ transaction: Transaction }> {
-    const body: { payload: string; amount?: number } = { payload };
+  scanPayment(payload: string, amount?: number) {
+    const body: JsonBody<'/api/v1/payments/scan', 'post'> = { payload };
     if (amount !== undefined) body.amount = amount;
-    return this.tenant('POST', '/payments/scan', body);
+    return this.tenant('post', '/payments/scan', { body });
   }
 
-  txAction(id: string, action: TxAction): Promise<{ transaction: Transaction }> {
-    return this.tenant('POST', `/transactions/${encodeURIComponent(id)}/${action}`);
+  txAction(id: string, action: TxAction) {
+    return this.tenant('post', `/transactions/{id}/${action}`, { params: { id } });
   }
 
   // --- Marketplace and applications --------------------------------------------
 
-  browse(filter: { type?: ListingType; categoryId?: string } = {}): Promise<{
-    listings: Listing[];
-  }> {
-    const params = new URLSearchParams();
-    if (filter.type !== undefined) params.set('type', filter.type);
-    if (filter.categoryId !== undefined) params.set('categoryId', filter.categoryId);
-    const query = params.toString();
-    return this.tenant('GET', query === '' ? '/listings' : `/listings?${query}`);
+  browse(filter: Query<'/api/v1/listings', 'get'> = {}) {
+    return this.tenant('get', '/listings', { query: filter });
   }
 
-  postListing(input: ListingInput): Promise<{ listing: Listing }> {
-    return this.tenant('POST', '/listings', input);
+  postListing(input: ListingInput) {
+    return this.tenant('post', '/listings', { body: input });
   }
 
   /** Owner-only: push the listing's expiry out by the group's shelf life (#18). */
-  renewListing(id: string): Promise<{ listing: Listing }> {
-    return this.tenant('POST', `/listings/${encodeURIComponent(id)}/renew`);
+  renewListing(id: string) {
+    return this.tenant('post', '/listings/{id}/renew', { params: { id } });
   }
 
   /** Full-text search within one domain (#18). Public route; a session
    * raises the visibility tier (e.g. members-only pages appear). */
-  search(
-    domain: SearchDomain,
-    q: string,
-    opts: { limit?: number; offset?: number } = {},
-  ): Promise<{ items: SearchResult[]; total: number }> {
-    const params = new URLSearchParams({ domain, q });
-    if (opts.limit !== undefined) params.set('limit', String(opts.limit));
-    if (opts.offset !== undefined) params.set('offset', String(opts.offset));
-    return this.tenant('GET', `/search?${params.toString()}`);
+  search(domain: SearchDomain, q: string, opts: { limit?: number; offset?: number } = {}) {
+    return this.tenant('get', '/search', {
+      query: { domain, q, limit: opts.limit, offset: opts.offset },
+    });
   }
 
-  categories(): Promise<{ categories: Category[] }> {
-    return this.tenant('GET', '/categories');
+  categories() {
+    return this.tenant('get', '/categories');
   }
 
-  currencies(): Promise<{ currencies: Currency[] }> {
-    return this.tenant('GET', '/currencies');
+  currencies() {
+    return this.tenant('get', '/currencies');
   }
 
   // Listing photos (decision #14 phase 3): upload sends the raw image bytes
   // as the request body with the image's content type — not JSON, not
   // multipart. Owner-only; the server caps each listing at 5 photos.
 
-  addListingPhoto(listingId: string, data: Blob, mime: string): Promise<{ image: Image }> {
-    return this.rawRequest(
-      'POST',
-      `${this.groupPath()}/listings/${encodeURIComponent(listingId)}/photos`,
-      data,
-      mime,
-    );
+  addListingPhoto(listingId: string, data: Blob, mime: string) {
+    return this.tenantUpload('post', '/listings/{id}/photos', data, mime, {
+      params: { id: listingId },
+    });
   }
 
-  removeListingPhoto(listingId: string, imageId: string): Promise<{ ok: boolean }> {
-    return this.tenant(
-      'DELETE',
-      `/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(imageId)}`,
-    );
+  removeListingPhoto(listingId: string, imageId: string) {
+    return this.tenant('delete', '/listings/{id}/photos/{imageId}', {
+      params: { id: listingId, imageId },
+    });
   }
 
-  apply(input: ApplicationInput): Promise<{ member: Member }> {
-    return this.tenant('POST', '/applications', input);
+  apply(input: ApplicationInput) {
+    return this.tenant('post', '/applications', { body: input });
   }
 
   // --- Admin ---------------------------------------------------------------
 
-  adminMembers(status?: MemberStatus): Promise<{ members: Member[] }> {
-    const query = status === undefined ? '' : `?${new URLSearchParams({ status })}`;
-    return this.tenant('GET', `/admin/members${query}`);
+  adminMembers(status?: MemberStatus) {
+    return this.tenant('get', '/admin/members', { query: { status } });
   }
 
-  adminMemberAction(id: string, action: MemberAction): Promise<{ member: Member }> {
-    return this.tenant('POST', `/admin/members/${encodeURIComponent(id)}/${action}`);
+  adminMemberAction(id: string, action: MemberAction) {
+    return this.tenant('post', `/admin/members/{id}/${action}`, { params: { id } });
   }
 
-  adminSetRole(id: string, role: MemberRole): Promise<{ member: Member }> {
-    return this.tenant('POST', `/admin/members/${encodeURIComponent(id)}/role`, { role });
+  adminSetRole(id: string, role: MemberRole) {
+    return this.tenant('post', '/admin/members/{id}/role', {
+      params: { id },
+      body: { role },
+    });
   }
 
   /** Replace a listing's admin-verified badges (#8). */
-  adminSetListingBadges(id: string, badges: ListingBadge[]): Promise<{ listing: Listing }> {
-    return this.tenant('PUT', `/admin/listings/${encodeURIComponent(id)}/badges`, { badges });
+  adminSetListingBadges(id: string, badges: ListingBadge[]) {
+    return this.tenant('put', '/admin/listings/{id}/badges', {
+      params: { id },
+      body: { badges },
+    });
   }
 
   /** Act for a member (#24): the session presents as them until stopActing;
    * every action is attributed to the admin and audited. */
-  actAsMember(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('POST', `/admin/members/${encodeURIComponent(id)}/act-as`);
+  actAsMember(id: string) {
+    return this.tenant('post', '/admin/members/{id}/act-as', { params: { id } });
   }
 
-  adminPolicies(): Promise<{ policies: Policy[] }> {
-    return this.tenant('GET', '/admin/policies');
+  adminPolicies() {
+    return this.tenant('get', '/admin/policies');
   }
 
-  adminAddPolicy(input: PolicyInput): Promise<{ policy: Policy }> {
-    return this.tenant('POST', '/admin/policies', input);
+  adminAddPolicy(input: PolicyInput) {
+    return this.tenant('post', '/admin/policies', { body: input });
   }
 
-  adminPatchPolicy(
-    id: string,
-    patch: { enabled?: boolean; config?: CreditPolicyConfig },
-  ): Promise<{ policy: Policy }> {
-    return this.tenant('PATCH', `/admin/policies/${encodeURIComponent(id)}`, patch);
+  adminPatchPolicy(id: string, patch: JsonBody<'/api/v1/admin/policies/{id}', 'patch'>) {
+    return this.tenant('patch', '/admin/policies/{id}', { params: { id }, body: patch });
   }
 
-  adminDeletePolicy(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/policies/${encodeURIComponent(id)}`);
+  adminDeletePolicy(id: string) {
+    return this.tenant('delete', '/admin/policies/{id}', { params: { id } });
   }
 
-  adminGetBands(currencyId: string): Promise<{ bands: DemurrageBand[] }> {
-    return this.tenant(
-      'GET',
-      `/admin/demurrage/${encodeURIComponent(currencyId)}/bands`,
-    );
+  adminGetBands(currencyId: string) {
+    return this.tenant('get', '/admin/demurrage/{currencyId}/bands', {
+      params: { currencyId },
+    });
   }
 
-  adminSetBands(
-    currencyId: string,
-    bands: DemurrageBand[],
-  ): Promise<{ bands: DemurrageBand[] }> {
-    return this.tenant('PUT', `/admin/demurrage/${encodeURIComponent(currencyId)}/bands`, {
-      bands,
+  adminSetBands(currencyId: string, bands: DemurrageBand[]) {
+    return this.tenant('put', '/admin/demurrage/{currencyId}/bands', {
+      params: { currencyId },
+      body: { bands },
     });
   }
 
   /** Demurrage run history, newest first. */
-  adminRuns(): Promise<{ runs: DemurrageRun[] }> {
-    return this.tenant('GET', '/admin/runs');
+  adminRuns() {
+    return this.tenant('get', '/admin/runs');
   }
 
-  adminRestrictions(): Promise<{ restrictions: Restriction[] }> {
-    return this.tenant('GET', '/admin/restrictions');
+  adminRestrictions() {
+    return this.tenant('get', '/admin/restrictions');
   }
 
-  adminRestrict(memberId: string, reason: string): Promise<{ restriction: Restriction }> {
-    return this.tenant('POST', '/admin/restrictions', { memberId, reason });
+  adminRestrict(memberId: string, reason: string) {
+    return this.tenant('post', '/admin/restrictions', { body: { memberId, reason } });
   }
 
-  adminUnrestrict(memberId: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/restrictions/${encodeURIComponent(memberId)}`);
+  adminUnrestrict(memberId: string) {
+    return this.tenant('delete', '/admin/restrictions/{memberId}', { params: { memberId } });
   }
 
-  adminFlags(currencyId: string): Promise<{ flags: Flag[] }> {
-    return this.tenant('GET', `/admin/flags?${new URLSearchParams({ currencyId })}`);
+  adminFlags(currencyId: string) {
+    return this.tenant('get', '/admin/flags', { query: { currencyId } });
   }
 
   /** Dashboard stats for one currency: balance distribution, monthly trade
    *  flow, 30-day velocity and dormant members. */
-  adminStats(currencyId: string): Promise<AdminStats> {
-    return this.tenant('GET', `/admin/stats?${new URLSearchParams({ currencyId })}`);
+  adminStats(currencyId: string) {
+    return this.tenant('get', '/admin/stats', { query: { currencyId } });
   }
 
-  adminTransactions(filter: TransactionFilter = {}): Promise<{
-    transactions: AdminTransaction[];
-    total: number;
-  }> {
-    const params = new URLSearchParams();
-    if (filter.q !== undefined) params.set('q', filter.q);
-    if (filter.memberId !== undefined) params.set('memberId', filter.memberId);
-    if (filter.currencyId !== undefined) params.set('currencyId', filter.currencyId);
-    if (filter.type !== undefined) params.set('type', filter.type);
-    if (filter.state !== undefined) params.set('state', filter.state);
-    if (filter.limit !== undefined) params.set('limit', String(filter.limit));
-    if (filter.offset !== undefined) params.set('offset', String(filter.offset));
-    const query = params.toString();
-    return this.tenant(
-      'GET',
-      query === '' ? '/admin/transactions' : `/admin/transactions?${query}`,
-    );
+  adminTransactions(filter: TransactionFilter = {}) {
+    return this.tenant('get', '/admin/transactions', { query: filter });
   }
 
-  adminReverse(id: string): Promise<{ transaction: Transaction }> {
-    return this.tenant('POST', `/admin/transactions/${encodeURIComponent(id)}/reverse`);
+  adminReverse(id: string) {
+    return this.tenant('post', '/admin/transactions/{id}/reverse', { params: { id } });
   }
 
   /** Audit log, newest first; the server defaults limit to 50. */
-  adminAudit(filter: AuditFilter = {}): Promise<{ events: AdminAuditEvent[]; total: number }> {
-    const params = new URLSearchParams();
-    if (filter.action !== undefined) params.set('action', filter.action);
-    if (filter.entityType !== undefined) params.set('entityType', filter.entityType);
-    if (filter.entityId !== undefined) params.set('entityId', filter.entityId);
-    if (filter.limit !== undefined) params.set('limit', String(filter.limit));
-    if (filter.offset !== undefined) params.set('offset', String(filter.offset));
-    const query = params.toString();
-    return this.tenant('GET', query === '' ? '/admin/audit' : `/admin/audit?${query}`);
+  adminAudit(filter: AuditFilter = {}) {
+    return this.tenant('get', '/admin/audit', { query: filter });
   }
 
-  adminCreateCategory(input: {
-    name: string;
-    parentId?: string;
-  }): Promise<{ category: Category }> {
-    return this.tenant('POST', '/admin/categories', input);
+  adminCreateCategory(input: JsonBody<'/api/v1/admin/categories', 'post'>) {
+    return this.tenant('post', '/admin/categories', { body: input });
   }
 
-  adminUpdateCategory(
-    id: string,
-    patch: { name?: string; parentId?: string },
-  ): Promise<{ category: Category }> {
-    return this.tenant('PATCH', `/admin/categories/${encodeURIComponent(id)}`, patch);
+  adminUpdateCategory(id: string, patch: JsonBody<'/api/v1/admin/categories/{id}', 'patch'>) {
+    return this.tenant('patch', '/admin/categories/{id}', { params: { id }, body: patch });
   }
 
   /** Delete a category; moveTo recategorises its listings first. */
-  adminDeleteCategory(id: string, moveTo?: string): Promise<{ ok: boolean; moved: number }> {
-    const query = moveTo === undefined ? '' : `?moveTo=${encodeURIComponent(moveTo)}`;
-    return this.tenant('DELETE', `/admin/categories/${encodeURIComponent(id)}${query}`);
+  adminDeleteCategory(id: string, moveTo?: string) {
+    return this.tenant('delete', '/admin/categories/{id}', {
+      params: { id },
+      query: { moveTo },
+    });
   }
 
   // --- CMS content (decision #13) --------------------------------------------
 
-  adminPages(): Promise<{ pages: Page[] }> {
-    return this.tenant('GET', '/admin/pages');
+  adminPages() {
+    return this.tenant('get', '/admin/pages');
   }
 
-  adminCreatePage(input: PageInput): Promise<{ page: Page }> {
-    return this.tenant('POST', '/admin/pages', input);
+  adminCreatePage(input: PageInput) {
+    return this.tenant('post', '/admin/pages', { body: input });
   }
 
-  adminUpdatePage(id: string, patch: Partial<PageInput>): Promise<{ page: Page }> {
-    return this.tenant('PATCH', `/admin/pages/${encodeURIComponent(id)}`, patch);
+  adminUpdatePage(id: string, patch: JsonBody<'/api/v1/admin/pages/{id}', 'patch'>) {
+    return this.tenant('patch', '/admin/pages/{id}', { params: { id }, body: patch });
   }
 
-  adminDeletePage(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/pages/${encodeURIComponent(id)}`);
+  adminDeletePage(id: string) {
+    return this.tenant('delete', '/admin/pages/{id}', { params: { id } });
   }
 
   // CMS images (decision #14): upload sends the raw image bytes as the request
   // body with the image's content type — not JSON, not multipart.
 
-  adminImages(): Promise<{ images: Image[] }> {
-    return this.tenant('GET', '/admin/images');
+  adminImages() {
+    return this.tenant('get', '/admin/images');
   }
 
-  adminUploadImage(data: Blob, mime: string): Promise<{ image: Image }> {
-    return this.rawRequest('POST', `${this.groupPath()}/admin/images`, data, mime);
+  adminUploadImage(data: Blob, mime: string) {
+    return this.tenantUpload('post', '/admin/images', data, mime);
   }
 
-  adminDeleteImage(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/images/${encodeURIComponent(id)}`);
+  adminDeleteImage(id: string) {
+    return this.tenant('delete', '/admin/images/{id}', { params: { id } });
   }
 
   // Group skinning (#15): one brand image per slot (logo | header),
   // replace-on-upload; the current state is the brand-filtered image list.
 
-  adminBrandImages(): Promise<{ images: Image[] }> {
-    return this.tenant('GET', '/admin/images?ownerKind=brand');
+  adminBrandImages() {
+    return this.tenant('get', '/admin/images', { query: { ownerKind: 'brand' } });
   }
 
-  setBrandImage(slot: BrandSlot, data: Blob, mime: string): Promise<{ image: Image }> {
-    return this.rawRequest('PUT', `${this.groupPath()}/admin/branding/${slot}`, data, mime);
+  setBrandImage(slot: BrandSlot, data: Blob, mime: string) {
+    return this.tenantUpload('put', '/admin/branding/{slot}', data, mime, {
+      params: { slot },
+    });
   }
 
-  deleteBrandImage(slot: BrandSlot): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/branding/${slot}`);
+  deleteBrandImage(slot: BrandSlot) {
+    return this.tenant('delete', '/admin/branding/{slot}', { params: { slot } });
   }
 
   // Email templates and per-group sender (decision #16): PUT stores a group
@@ -675,99 +549,89 @@ export class ApiClient {
   // emailFrom: null on the group PATCH clears the per-group sender so
   // delivery falls back to the instance-wide address.
 
-  adminEmailTemplates(): Promise<{ templates: EmailTemplate[] }> {
-    return this.tenant('GET', '/admin/email-templates');
+  adminEmailTemplates() {
+    return this.tenant('get', '/admin/email-templates');
   }
 
   putEmailTemplate(
     kind: EmailTemplateKind,
-    input: { subject: string; body: string },
-  ): Promise<{ template: EmailTemplate }> {
-    return this.tenant('PUT', `/admin/email-templates/${encodeURIComponent(kind)}`, input);
+    input: JsonBody<'/api/v1/admin/email-templates/{kind}', 'put'>,
+  ) {
+    return this.tenant('put', '/admin/email-templates/{kind}', {
+      params: { kind },
+      body: input,
+    });
   }
 
-  deleteEmailTemplate(kind: EmailTemplateKind): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/email-templates/${encodeURIComponent(kind)}`);
+  deleteEmailTemplate(kind: EmailTemplateKind) {
+    return this.tenant('delete', '/admin/email-templates/{kind}', { params: { kind } });
   }
 
-  adminGroup(): Promise<{ group: Group }> {
-    return this.tenant('GET', '/admin/group');
+  adminGroup() {
+    return this.tenant('get', '/admin/group');
   }
 
-  patchAdminGroup(patch: {
-    name?: string;
-    emailFrom?: string | null;
-    settings?: GroupSettings; // replaces the whole object; absent keys → platform defaults
-  }): Promise<{ group: Group }> {
-    return this.tenant('PATCH', '/admin/group', patch);
+  /** settings replaces the whole object; absent keys → platform defaults. */
+  patchAdminGroup(patch: JsonBody<'/api/v1/admin/group', 'patch'>) {
+    return this.tenant('patch', '/admin/group', { body: patch });
   }
 
   // Ad-hoc broadcast (decision #17): markdown body, one email per person on
   // an active membership, queued through the standard outbox. No storage of
   // its own — the email_events log records what was sent to whom.
 
-  adminBroadcast(subject: string, body: string): Promise<{ ok: boolean; queued: number }> {
-    return this.tenant('POST', '/admin/broadcast', { subject, body });
+  adminBroadcast(subject: string, body: string) {
+    return this.tenant('post', '/admin/broadcast', { body: { subject, body } });
   }
 
-  adminNews(): Promise<{ news: NewsItem[] }> {
-    return this.tenant('GET', '/admin/news');
+  adminNews() {
+    return this.tenant('get', '/admin/news');
   }
 
-  adminCreateNews(input: NewsInput): Promise<{ newsItem: NewsItem }> {
-    return this.tenant('POST', '/admin/news', input);
+  adminCreateNews(input: NewsInput) {
+    return this.tenant('post', '/admin/news', { body: input });
   }
 
-  adminUpdateNews(
-    id: string,
-    patch: Partial<NewsInput>,
-  ): Promise<{ newsItem: NewsItem }> {
-    return this.tenant('PATCH', `/admin/news/${encodeURIComponent(id)}`, patch);
+  adminUpdateNews(id: string, patch: JsonBody<'/api/v1/admin/news/{id}', 'patch'>) {
+    return this.tenant('patch', '/admin/news/{id}', { params: { id }, body: patch });
   }
 
-  adminDeleteNews(id: string): Promise<{ ok: boolean }> {
-    return this.tenant('DELETE', `/admin/news/${encodeURIComponent(id)}`);
+  adminDeleteNews(id: string) {
+    return this.tenant('delete', '/admin/news/{id}', { params: { id } });
   }
 
   // --- Operator (platform level, outside any tenant; decision #21) -----------
 
-  operatorLogin(email: string, password: string): Promise<{ ok: boolean }> {
-    return this.operator('POST', '/login', { email, password });
+  operatorLogin(email: string, password: string) {
+    return this.operator('post', '/login', { body: { email, password } });
   }
 
-  operatorGroups(): Promise<{ groups: OperatorGroup[] }> {
-    return this.operator('GET', '/groups');
+  operatorGroups() {
+    return this.operator('get', '/groups');
   }
 
-  operatorSummary(): Promise<{ groups: OperatorGroupSummary[] }> {
-    return this.operator('GET', '/summary');
+  operatorSummary() {
+    return this.operator('get', '/summary');
   }
 
-  provisionGroup(input: CreateGroupInput): Promise<{
-    group: Group;
-    currency: Currency;
-    admin?: Member;
-  }> {
-    return this.operator('POST', '/groups', input);
+  provisionGroup(input: CreateGroupInput) {
+    return this.operator('post', '/groups', { body: input });
   }
 
-  patchOperatorGroup(
-    id: string,
-    patch: OperatorGroupPatch,
-  ): Promise<{ group: OperatorGroup }> {
-    return this.operator('PATCH', `/groups/${encodeURIComponent(id)}`, patch);
+  patchOperatorGroup(id: string, patch: OperatorGroupPatch) {
+    return this.operator('patch', '/groups/{id}', { params: { id }, body: patch });
   }
 
-  addGroupDomain(id: string, hostname: string): Promise<{ ok: boolean }> {
-    return this.operator('POST', `/groups/${encodeURIComponent(id)}/domains`, {
-      hostname,
+  addGroupDomain(id: string, hostname: string) {
+    return this.operator('post', '/groups/{id}/domains', {
+      params: { id },
+      body: { hostname },
     });
   }
 
-  removeGroupDomain(id: string, hostname: string): Promise<{ ok: boolean }> {
-    return this.operator(
-      'DELETE',
-      `/groups/${encodeURIComponent(id)}/domains/${encodeURIComponent(hostname)}`,
-    );
+  removeGroupDomain(id: string, hostname: string) {
+    return this.operator('delete', '/groups/{id}/domains/{hostname}', {
+      params: { id, hostname },
+    });
   }
 }

@@ -90,6 +90,7 @@ import { recordAudit } from '../services/audit.js';
 import { dashboardStats, operatorSummary } from '../services/stats.js';
 import {
   AUDIT_EVENT_WITH_LABELS,
+  CREDIT_POLICY_CONFIG,
   GROUP_STATUS,
   GROUP_WITH_NOTES_AND_DOMAINS,
   TRANSACTION_WITH_ENRICHED_ENTRIES,
@@ -573,6 +574,20 @@ export async function buildApp(
     refResolver: {
       buildLocalReference: (json, _baseUri, _fragment, i) =>
         typeof json.$id === 'string' ? json.$id : `def-${i}`,
+    },
+    // One params schema serves both tenancy mounts (hostname and /g/:slug),
+    // so the documented path params follow each URL rather than the shared
+    // schema: ui/shared types its client from them (#29).
+    transform: ({ schema, url }) => {
+      const params = schema?.params as
+        | { properties?: Record<string, unknown> }
+        | undefined;
+      if (params?.properties === undefined) return { schema, url };
+      const names = [...url.matchAll(/:(\w+)/g)].map((match) => match[1] as string);
+      const properties = Object.fromEntries(
+        names.map((name) => [name, params.properties?.[name] ?? { type: 'string' }]),
+      );
+      return { schema: { ...schema, params: { ...params, properties, required: names } }, url };
     },
   });
 
@@ -2463,7 +2478,7 @@ export async function buildApp(
               properties: {
                 currencyId: { type: 'string' },
                 type: { type: 'string', enum: ['soft_threshold', 'hard_limit', 'max_payment'] },
-                config: { type: 'object' },
+                config: CREDIT_POLICY_CONFIG,
               },
             },
             response: respond(201, body({ policy: ref('CreditPolicy') })),
@@ -2509,7 +2524,7 @@ export async function buildApp(
               type: 'object',
               properties: {
                 enabled: { type: 'boolean' },
-                config: { type: 'object' },
+                config: CREDIT_POLICY_CONFIG,
               },
             },
             response: respond(200, body({ policy: ref('CreditPolicy') })),

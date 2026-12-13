@@ -186,6 +186,12 @@ loose ends. The tidy-up pass closed everything smaller.
       storage listTransactions returns full transactions plus a total)
 - [x] List active restrictions (impose/lift exist; no read)
 - [x] Categories API (admin create/rename; public read existed)
+- [x] Typed client from the route schemas (#29): `ApiClient` names routes
+      by OpenAPI key and infers every shape from `api-types.ts`; CI fails
+      when the generated files are stale; path params in the document
+      match each URL; credit policy config bodies validated (was a 500)
+- [ ] Type handler returns against inline route schemas
+      (`@fastify/type-provider-json-schema-to-ts`; #29, not yet needed)
 
 ## Operator & deployment
 

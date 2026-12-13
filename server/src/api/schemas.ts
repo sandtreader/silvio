@@ -433,6 +433,30 @@ const API_TOKEN = {
   },
 } as const;
 
+/** A credit policy's config: fields by policy type (#26); also the request
+ * body shape for creating and patching policies. */
+export const CREDIT_POLICY_CONFIG = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    thresholds: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['balance', 'level'],
+        properties: {
+          balance: { type: 'integer' },
+          level: { type: 'string' },
+        },
+      },
+    },
+    minBalance: { type: 'integer' },
+    maxBalance: { type: 'integer' },
+    maxAmount: { type: 'integer' },
+  },
+} as const;
+
 const CREDIT_POLICY = {
   type: 'object',
   additionalProperties: false,
@@ -442,27 +466,7 @@ const CREDIT_POLICY = {
     groupId: { type: 'string' },
     currencyId: { type: 'string' },
     type: { type: 'string', enum: CREDIT_POLICY_TYPE },
-    config: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        thresholds: {
-          type: 'array',
-          items: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['balance', 'level'],
-            properties: {
-              balance: { type: 'integer' },
-              level: { type: 'string' },
-            },
-          },
-        },
-        minBalance: { type: 'integer' },
-        maxBalance: { type: 'integer' },
-        maxAmount: { type: 'integer' },
-      },
-    },
+    config: CREDIT_POLICY_CONFIG,
     enabled: { type: 'boolean' },
   },
 } as const;

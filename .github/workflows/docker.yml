@@ -35,6 +35,7 @@ jobs:
         working-directory: ui/shared
         run: |
           npm ci
+          npm run check
           npm run build
           npm test
 
@@ -44,6 +45,14 @@ jobs:
           npm ci
           npm run build
           npm test
+
+      # The OpenAPI chain (#29): the committed openapi.json and api-types.ts
+      # must be exactly what today's server route schemas generate.
+      - name: generated API types are current
+        run: |
+          (cd server && npm run openapi)
+          (cd ui/shared && npm run generate)
+          git diff --exit-code -- ui/shared/openapi.json ui/shared/src/api-types.ts
 
       - name: cli
         working-directory: cli

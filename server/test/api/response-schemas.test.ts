@@ -13,6 +13,7 @@ import { SqliteStorage } from '../../src/storage/sqlite/index.js';
 import type { Currency, Group, Member } from '../../src/types.js';
 
 interface OpenApiOperation {
+  parameters?: { in: string; name: string }[];
   responses?: Record<
     string,
     { content?: Record<string, { schema?: unknown }> }
@@ -87,6 +88,28 @@ describe('response schemas (API polish)', () => {
         }
       }
       expect(missing).toEqual([]);
+    });
+
+    // ui/shared types its client from these keys (#29): a path param the
+    // path doesn't have would demand a value no URL can carry.
+    it('declares exactly the path params each path has', async () => {
+      const doc = await openapi();
+      const wrong: string[] = [];
+      for (const [path, operations] of Object.entries(doc.paths)) {
+        const inPath = [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+        for (const method of METHODS) {
+          const op = operations[method];
+          if (!op) continue;
+          const declared = (op.parameters ?? [])
+            .filter((p) => p.in === 'path')
+            .map((p) => p.name)
+            .sort();
+          if (declared.join() !== inPath.join()) {
+            wrong.push(`${method.toUpperCase()} ${path}: ${declared.join()}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
     });
 
     it('publishes the domain shapes as named components', async () => {
